@@ -26,7 +26,7 @@ Host projection rút gọn sự kiện trước khi gửi Client: giữ nhãn th
 
 Giữ tối đa 60 dòng kết thúc, 128 đang chạy và 120 cạnh; đếm dòng bị lược bỏ. ID băm có rủi ro va chạm lý thuyết. Số lượt gọi không phải số tác vụ nền hoàn thành. Khi mở lại/hydrate/đổi phiên, không phát lịch sử thành luồng live; reconnect gần thời điểm thực có thể không phân biệt được với live.
 
-Tắt chuyển động bằng nút hoặc tùy chọn reduced-motion của hệ thống. Animation tạm dừng khi tab/document ẩn; timer chỉ cập nhật thời gian hiển thị khi đang có hoạt động, không polling runtime. Không có điều khiển thực thi tool, sửa cuộc trò chuyện hay nới quyền.
+Chuyển động tự bật khi map hiển thị; không có nút Motion. Vẫn tôn trọng tùy chọn reduced-motion của hệ thống. Animation tạm dừng khi tab/document ẩn; timer chỉ cập nhật thời gian hiển thị khi đang có hoạt động, không polling runtime. Không có điều khiển thực thi tool, sửa cuộc trò chuyện hay nới quyền.
 
 ## Phát triển và xác minh
 
