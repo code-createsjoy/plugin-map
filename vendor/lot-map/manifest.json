@@ -1,0 +1,35 @@
+{
+  "repository": "https://github.com/alexeyw/lot-map",
+  "version": "0.14.2",
+  "commit": "0e831203adf3d3c9625d8e76d070ca077755ccd3",
+  "license": "MIT",
+  "copyright": "Copyright (c) 2026 Aleksei Volodin",
+  "sourceFiles": [
+    {
+      "name": "draw.ts",
+      "url": "https://raw.githubusercontent.com/alexeyw/lot-map/0e831203adf3d3c9625d8e76d070ca077755ccd3/hooks/draw.ts",
+      "sha256": "0a2c1d64d3a8d9bd653aa0d52a5d0da645b2d7532740b4dfe16865ec9448866d"
+    },
+    {
+      "name": "palette.ts",
+      "url": "https://raw.githubusercontent.com/alexeyw/lot-map/0e831203adf3d3c9625d8e76d070ca077755ccd3/hooks/palette.ts",
+      "sha256": "83ea96f6583c9e0876c164655b2608d25504b8b1bbe84e7f1d6f90a3252dda3b"
+    },
+    {
+      "name": "setup.ts",
+      "url": "https://raw.githubusercontent.com/alexeyw/lot-map/0e831203adf3d3c9625d8e76d070ca077755ccd3/hooks/setup.ts",
+      "sha256": "475134b8ddbfb85ed392d73955975470e6b8f09fae8e774f619f8b00ee40366b"
+    },
+    {
+      "name": "feed.ts",
+      "url": "https://raw.githubusercontent.com/alexeyw/lot-map/0e831203adf3d3c9625d8e76d070ca077755ccd3/hooks/feed.ts",
+      "sha256": "dfddd36a5a481573cc8d79a0f0d3721982ea36bb66e5d48f9c3791ad0763270a"
+    },
+    {
+      "name": "LICENSE",
+      "url": "https://raw.githubusercontent.com/alexeyw/lot-map/0e831203adf3d3c9625d8e76d070ca077755ccd3/LICENSE",
+      "sha256": "b67093f1814b4641665f7095dc18d3713eae55bacb22809ea6dd2c1a6d7132ae"
+    }
+  ],
+  "adaptation": "TypeScript/import/export removal and factory isolation; three silentStart/silentEnd filters suppress hydrated event flights/beams; live-focus waiting loops,3s/2s route fade and keyed pulse groups are local adaptations. Pinned feed.ts foldRows is ported separately to feed.js. Exact formatTokens/shortModel helpers reproduced from pinned hooks/classify.ts."
+}

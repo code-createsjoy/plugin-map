@@ -1,0 +1,17 @@
+{
+  "name": "@local/harness-map",
+  "version": "0.5.0",
+  "private": true,
+  "description": "Native DeepSeek Harness activity map with privacy-reduced session projections.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nguyenquocan0101/harness-map.git"
+  },
+  "type": "module",
+  "exports": {".": "./index.js", "./client": "./client.js", "./locale/*.json": "./locale/*.json", "./icon": "./icon.svg"},
+  "files": ["index.js", "activity.js", "client.js", "cordis.patch.yml", "locale", "icon.svg", "README.md", "PROVENANCE.md", "tests", "vendor", "renderer.generated.js", "lot-adapter.js", "live-svg.js", "feed.js", "scripts"],
+  "dependencies": {"zod": "4.6.6"},
+  "scripts": {"check": "node --check index.js && node --check activity.js && node --check feed.js && node --check live-svg.js && node --check client.js && node --test tests/*.test.mjs", "test": "node --test tests/*.test.mjs"},
+  "engines": {"node": ">=22", "dsh": ">=0.2.2-rc.5 <0.3.0"},
+  "dsh": {"bundle": {"patch": "./cordis.patch.yml"}, "client": {"platform": "web", "immediately": true, "inject": ["@deepseek-ai/dsh-client-ui-sidebar-right", "@deepseek-ai/dsh-client-ui-session", "@deepseek-ai/dsh-client-locale"]}}
+}

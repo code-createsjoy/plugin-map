@@ -1,0 +1,12 @@
+const fs=require('node:fs');
+const current=fs.readFileSync('client.js','utf8');
+const dictStart=current.indexOf('    const dicts =');
+const dictEnd=current.indexOf('\n    };',dictStart)+7;
+if(dictStart<0||dictEnd<dictStart)throw Error('Dictionary markers missing');
+const dict=current.slice(dictStart,dictEnd);
+let renderer=fs.readFileSync('renderer.generated.js','utf8');
+let adapter=fs.readFileSync('lot-adapter.js','utf8').replaceAll('export function ','function ');
+const template=fs.readFileSync('scripts/live-client.template','utf8');
+const svg=fs.readFileSync('live-svg.js','utf8').replaceAll('export function ','function ');
+const feed=fs.readFileSync('feed.js','utf8').replace(/^export /gm,'');
+fs.writeFileSync('client.js',template.replace('/* RENDERER */',renderer).replace('/* ADAPTER */',adapter).replace('/* DICTIONARIES */',dict).replace('/* SVG PATCH */',svg).replace('/* FEED */',feed));

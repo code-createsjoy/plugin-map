@@ -1,0 +1,3 @@
+- insert:
+    - id: harness-map
+      name: '@local/harness-map'
