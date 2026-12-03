@@ -692,104 +692,6 @@ function nowLine(entries, model, context, stationName, idle, more) {
   };
 }
 
-  // Update a trusted SVG in place. Keep matching animation elements instead of replacing the map.
-function patchSvg(container, markup) {
-  const parsed = new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement;
-  if (parsed.localName !== 'svg') return;
-  const current = container.firstElementChild;
-  if (!current) { container.appendChild(document.importNode(parsed, true)); return; }
-  const clock = current.getCurrentTime?.() ?? 0;
-  // Upstream begin values are relative to a freshly drawn SVG. Move them to the existing timeline.
-  for (const animation of parsed.querySelectorAll('animate,animateMotion,animateTransform')) {
-    const begin=animation.getAttribute('begin');
-    if(begin && /^-?\d+(?:\.\d+)?s$/.test(begin))animation.setAttribute('begin',`${(Number.parseFloat(begin)+clock).toFixed(3)}s`);
-  }
-  const identity = node => node.localName+'|'+['data-key','data-waiting','d','path','cx','cy','x','y','r','stroke-width','attributeName','type'].map(key=>node.getAttribute(key)??'').join('|')+'|'+[...node.children].filter(child=>child.localName.startsWith('animate')).map(child=>[child.localName,child.getAttribute('path'),child.getAttribute('attributeName'),child.getAttribute('values'),child.getAttribute('dur'),child.getAttribute('repeatCount')].join(':')).join(';');
-  function sync(target, source) {
-    for(const attr of [...target.attributes])if(!source.hasAttribute(attr.name))target.removeAttribute(attr.name);
-    for(const attr of [...source.attributes]){
-      const old=target.getAttribute(attr.name);
-      if(attr.name==='begin' && old && target.getAttribute('repeatCount')==='indefinite')continue;
-      if(attr.name==='begin' && old && Math.abs(Number.parseFloat(old)-Number.parseFloat(attr.value))<.12)continue;
-      if(old!==attr.value)target.setAttribute(attr.name,attr.value);
-    }
-    if(!source.children.length){if(target.textContent!==source.textContent)target.textContent=source.textContent;return;}
-    const available=[...target.children];
-    let cursor=target.firstElementChild;
-    for(const child of source.children){
-      const match=available.find(node=>identity(node)===identity(child));
-      const node=match??document.importNode(child,true);
-      if(match)available.splice(available.indexOf(match),1);
-      if(node!==cursor)target.insertBefore(node,cursor);
-      if(match)sync(node,child);
-      cursor=node.nextElementSibling;
-    }
-    for(const node of available)node.remove();
-  }
-  sync(current,parsed);
-}
-
-  function AsciiBackdrop({mapRef,visible}){
-    const canvasRef=React.useRef(null);
-    React.useEffect(()=>{
-      const canvas=canvasRef.current,context=canvas?.getContext('2d');if(!context)return;
-      const media=window.matchMedia('(prefers-reduced-motion: reduce)');
-      const alphabet='01<>[]{}:;+=*/\\|#$%@!?';
-      let frame=0,last=-Infinity,stopped=false;
-      function paint(now){
-        if(stopped)return;
-        if(now-last>=50){last=now;
-          const svg=mapRef.current?.querySelector('svg');
-          const inverse=svg?.getScreenCTM()?.inverse();
-          const points=[];
-          if(inverse&&!media.matches){
-            for(const motion of [...svg.querySelectorAll('animateMotion')].slice(0,80)){
-              const target=motion.parentElement,matrix=target?.getScreenCTM?.();if(!matrix)continue;
-              const x=Number(target.getAttribute('cx')??0),y=Number(target.getAttribute('cy')??0);
-              const sx=matrix.a*x+matrix.c*y+matrix.e,sy=matrix.b*x+matrix.d*y+matrix.f;
-              points.push({x:inverse.a*sx+inverse.c*sy+inverse.e,y:inverse.b*sx+inverse.d*sy+inverse.f});
-            }
-          }
-          context.clearRect(0,0,460,430);context.font='9px ui-monospace,Consolas,monospace';
-          const drift=media.matches?0:(now/1800)%12;
-          for(let row=-1;row<37;row++)for(let col=0;col<52;col++){
-            const x=col*9,y=row*12+drift;let light=0;
-            for(const point of points){const distance=Math.hypot(x-point.x,y-point.y);light=Math.max(light,Math.max(0,1-distance/52));}
-            context.fillStyle=`rgba(77,107,254,${light*light*.85})`;
-            context.fillText(alphabet[((row+2)*97+col*31)%alphabet.length],x,y);
-          }
-        }
-        if(visible&&!media.matches)frame=requestAnimationFrame(paint);
-      }
-      paint(performance.now());
-      const change=()=>{cancelAnimationFrame(frame);paint(performance.now());};media.addEventListener('change',change);
-      return()=>{stopped=true;cancelAnimationFrame(frame);media.removeEventListener('change',change);};
-    },[mapRef,visible]);
-    return h('canvas',{ref:canvasRef,width:460,height:430,className:'hm-ascii','aria-hidden':true});
-  }
-
-  // Plugin badges beside each station; geometry matches the station hit buttons (viewBox 460x430).
-  // Only plugins used in this session are drawn: named badges with call counts, extra used plugins as "+N".
-  function PluginBadges({badges,t,onPlugin}){
-    const items=[];
-    lot.STATIONS.forEach((station,index)=>{
-      const key=station.id==='web'?'network':station.id,info=badges[key];
-      if(!info||!info.total)return;
-      const angle=index*2*Math.PI/lot.STATIONS.length,cx=230+176*Math.sin(angle),cy=212-164*Math.cos(angle);
-      // Badges grow away from the map's vertical axis, beside the node and above its label.
-      const side=Math.sin(angle)>0.05?1:Math.sin(angle)<-0.05?-1:1;
-      let x=cx+side*27;const y=cy-12;
-      const chips=[...info.chips.map(chip=>({...chip,kind:'plugin',text:`${chip.abbr} ${chip.calls>999?'999+':chip.calls}`})),...(info.more>0?[{kind:'more',key:key+':more',phase:'none',text:`+${info.more}`}]:[])];
-      for(const chip of chips){
-        const width=chip.text.length*5.2+10;
-        const title=chip.kind==='more'?`${t('spTitle').replace('{station}',t(key))}: ${info.total} ${t('hvPlugins')}`:`${chip.moduleName} · ${chip.calls} ${t('hvCalls')}${chip.errors?` · ${chip.errors} ${t('hvErrors')}`:''} · ${t('ph_'+chip.phase)}`;
-        items.push(h('button',{key:key+':'+chip.key,type:'button',className:'hm-plugin-badge','data-phase':chip.phase??'none','data-running':chip.running>0,'data-kind':chip.kind,style:{left:`${x/460*100}%`,top:`${y/430*100}%`,transform:side>0?'translate(0,-50%)':'translate(-100%,-50%)'},title,'aria-label':title,onClick:event=>{event.stopPropagation();onPlugin(key,chip.kind==='plugin'?chip.key:null);}},chip.text));
-        x+=side*(width+3);
-      }
-    });
-    return h('div',{className:'hm-plugin-badges',role:'group','aria-label':t('hvPlugins')},items);
-  }
-  function LiveSvg({markup,label,filter,onFilter,t,visible,badges,onPlugin}){const ref=React.useRef(null);React.useLayoutEffect(()=>{if(ref.current)patchSvg(ref.current,markup);},[markup]);return h('div',{className:'hm-map-wrap','data-visible':visible},h(AsciiBackdrop,{mapRef:ref,visible}),h('div',{ref,className:'hm-map',role:'img','aria-label':label}),h('svg',{className:'hm-selection-svg',viewBox:'0 0 460 430','aria-hidden':true},lot.STATIONS.map((station,index)=>{const key=station.id==='web'?'network':station.id;if(filter!==key)return null;const angle=index*2*Math.PI/lot.STATIONS.length;const cx=230+176*Math.sin(angle),cy=212-164*Math.cos(angle);return h('g',{key},h('circle',{cx,cy,r:25,fill:'none',stroke:'#4d6bfe',strokeWidth:2,className:'hm-selection-ring'}),h('circle',{cx,cy,r:28,fill:'none',stroke:'#4d6bfe',strokeWidth:1,opacity:.25}));})),h('div',{className:'hm-station-controls',role:'group','aria-label':t('filter')},lot.STATIONS.map((station,index)=>{const key=station.id==='web'?'network':station.id;const angle=index*2*Math.PI/lot.STATIONS.length;return h('button',{key,type:'button',className:'hm-station-hit',style:{borderRadius:'50%',minWidth:0,minHeight:0,width:'10.5%',height:`${10.5*460/430}%`,left:`${(230+176*Math.sin(angle))/460*100}%`,top:`${(212-164*Math.cos(angle))/430*100}%`},'aria-label':`${t('filter')}: ${t(key)}`,'aria-pressed':filter===key,title:`${t('filter')}: ${t(key)}`,onClick:()=>onFilter(filter===key?'all':key)},h('span',{className:'hm-sr-only'},t(key)));}),badges&&h(PluginBadges,{badges,t,onPlugin})));}
       const dicts = {
       en: {
         andMore: 'and {count} more', open: 'Open Harness Map', title: 'Work map', intro: 'Follow the work, not the log.', motion: 'Motion', live: 'Follow live',  all: 'All',
@@ -830,8 +732,6 @@ function patchSvg(container, markup) {
   const css=`
 .hm-root{height:100%;overflow:auto;min-width:0;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit}.hm-root *{box-sizing:border-box}.hm-toolbar{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--dsw-alias-border-l1);gap:10px}.hm-title{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;margin:0}.hm-tools{display:flex;align-items:center;gap:9px}.hm-button{font:inherit;font-size:11px;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);padding:5px 8px;cursor:pointer}.hm-button[aria-pressed=true]{border-color:var(--dsw-alias-brand-primary)}.hm-button:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}.hm-live{font:10px ui-monospace,monospace;color:var(--dsw-alias-state-success-primary)}.hm-map{padding:8px 5px 0;line-height:0}.hm-map svg{display:block;width:100%;height:auto;max-height:620px}.hm-now{padding:11px 16px;border-top:1px solid var(--dsw-alias-border-l1);border-bottom:1px solid var(--dsw-alias-border-l1);font:12px ui-monospace,monospace;line-height:1.6;overflow-wrap:anywhere}.hm-sub{font-size:10px;color:var(--dsw-alias-label-secondary)}.hm-feed{padding:12px 16px}.hm-feed h3{font:500 11px ui-monospace,monospace;color:var(--dsw-alias-label-secondary);margin:0 0 9px}.hm-rows{padding:0;margin:0;list-style:none}.hm-row{display:grid;grid-template-columns:14px minmax(0,1fr) auto;align-items:start;gap:7px;padding:7px 0;border-bottom:1px solid var(--dsw-alias-border-l1);font:11px ui-monospace,monospace;line-height:1.5}.hm-row-text{overflow-wrap:anywhere}.hm-row-time{font-size:10px;color:var(--dsw-alias-label-secondary);white-space:nowrap}.hm-row{animation:hm-row-in .35s ease-out}.hm-map svg circle,.hm-map svg path,.hm-map svg line{transition:stroke .3s ease,fill .3s ease}.hm-row[data-running=true]{border-left:2px solid var(--dsw-alias-brand-primary);padding-left:8px;background:var(--dsw-alias-bg-layer-1)}.hm-footer{padding:10px 16px 16px;border-top:1px solid var(--dsw-alias-border-l1);font-size:10px;color:var(--dsw-alias-label-secondary);line-height:1.7}.hm-launcher{margin:4px 0}@keyframes hm-row-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){.hm-row{animation:none}.hm-map svg *{transition:none}}
 `;
-  const asciiCss=`.hm-map-wrap{isolation:isolate}.hm-ascii{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;user-select:none}`;
-  const selectionCss=`.hm-map-wrap .hm-selection-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.hm-selection-ring{filter:drop-shadow(0 0 4px #4d6bfe);animation:hm-ring-breathe 2.8s ease-in-out infinite}.hm-root .hm-station-hit,.hm-root .hm-station-hit:hover,.hm-root .hm-station-hit[aria-pressed=true]{border:0!important;background:transparent!important;box-shadow:none!important;filter:none!important;animation:none!important;outline:none}.hm-root .hm-station-hit::after{display:none!important}.hm-root .hm-station-hit:focus-visible{outline:1px dashed #4d6bfe;outline-offset:3px}@keyframes hm-ring-breathe{0%,100%{opacity:.75}50%{opacity:1}}@media(prefers-reduced-motion:reduce){.hm-selection-ring{animation:none}}`;
   const detailCss=`.hm-map-wrap{width:92%;max-width:480px;margin:6px auto 0}.hm-feed{padding:8px 14px 16px;min-height:280px}.hm-row{font-size:12px;line-height:24px;min-height:24px;gap:6px}.hm-now{font-size:12px;line-height:24px;padding:9px 14px}.hm-row-open{font:inherit;color:inherit;text-align:left;border:0;background:none;padding:0;cursor:pointer;display:block;width:100%}.hm-row-open:hover{text-decoration:underline;text-underline-offset:3px}.hm-row-open:focus-visible{outline:1px solid var(--dsw-alias-brand-primary);outline-offset:2px}.hm-log-detail{grid-column:2/-1;white-space:pre-wrap;overflow-wrap:anywhere;padding:8px 10px;margin:3px 0 7px;border-left:2px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:12px/1.6 ui-monospace,monospace}.hm-log-meta{font-size:10px;margin-top:6px;color:var(--dsw-alias-label-secondary)}`;
   const feedCss=`
 .hm-now{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px;font:11px/20px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dsw-alias-brand-primary);overflow:hidden}.hm-now-what{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.hm-now-meter{flex:none;max-width:40%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:10px;color:var(--dsw-alias-label-secondary)}.hm-feed{padding:5px 16px 12px}.hm-row{display:grid;grid-template-columns:1ch var(--hm-station-width,8ch) minmax(0,1fr) minmax(6ch,max-content);align-items:center;gap:7px;padding:0;border:0;min-height:20px;font:11px/20px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dsw-alias-label-secondary);white-space:nowrap}.hm-row-glyph{font-size:12px;text-align:center}.hm-row-station{overflow:hidden;text-overflow:ellipsis}.hm-row-text{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.hm-row-time{text-align:right;font:inherit;white-space:nowrap;color:inherit}.hm-row[data-status=run]{color:var(--dsw-alias-brand-primary)}.hm-row[data-status=err]{color:var(--dsw-alias-state-error-primary)}.hm-row[data-status=cancelled]{color:var(--dsw-alias-state-warn-primary)}.hm-fold{opacity:.75}.hm-row[data-status=ok]{color:var(--dsw-alias-state-success-primary,#3ba978);opacity:1}.hm-row[data-status=unknown]{color:var(--dsw-alias-label-secondary,#8994a8)}.hm-row[data-status=run]{color:var(--dsw-alias-brand-primary,#438fff)}.hm-row[data-status=err]{color:var(--dsw-alias-state-error-primary,#ef654f)}.hm-row[data-status=cancelled]{color:var(--dsw-alias-state-warn-primary,#dca44c)}.hm-row-station{font-weight:600}.hm-feed-controls{display:flex;justify-content:space-between;align-items:center;margin:0 0 6px;gap:8px}.hm-filter-caption{font-size:10px;color:var(--dsw-alias-label-secondary)}.hm-map-wrap{position:relative;margin:8px 5px 0;line-height:0;aspect-ratio:460/430}.hm-map-wrap .hm-map{padding:0}.hm-map-wrap .hm-map svg{max-height:none}.hm-station-controls{position:absolute;inset:0;pointer-events:none}.hm-station-hit{position:absolute;transform:translate(-50%,-50%);width:10%;min-width:28px;aspect-ratio:1;border:1px solid transparent;border-radius:50%;background:transparent;cursor:pointer;pointer-events:auto;padding:0}.hm-station-hit:hover{background:transparent;border-color:var(--dsw-alias-brand-primary)}.hm-root .hm-station-hit{appearance:none;-webkit-appearance:none;border-radius:50%!important;color:var(--dsw-alias-brand-primary,#4d6bfe);transition:border-color .25s ease,background-color .25s ease,box-shadow .3s ease;overflow:visible}.hm-root .hm-station-hit[aria-pressed=true]{border:1.5px solid var(--dsw-alias-brand-primary,#4d6bfe);background:color-mix(in srgb,var(--dsw-alias-brand-primary,#4d6bfe) 9%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-brand-primary,#4d6bfe) 12%,transparent),0 0 16px color-mix(in srgb,var(--dsw-alias-brand-primary,#4d6bfe) 36%,transparent);animation:hm-select-glow 2.8s ease-in-out infinite}.hm-station-hit::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:1px solid transparent;pointer-events:none}.hm-station-hit[aria-pressed=true]::after{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary,#4d6bfe) 35%,transparent)}@keyframes hm-select-glow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.2)}}@media(prefers-reduced-motion:reduce){.hm-root .hm-station-hit[aria-pressed=true]{animation:none}.hm-root .hm-station-hit{transition:none}}.hm-station-hit:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:4px}.hm-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
@@ -1522,45 +1422,6 @@ function treeLayout(nodes, jobs = [], selected = null, expand = {}) {
           plugin.presets.map((item,index)=>h('li',{key:'p:'+item.id+':'+index,title:item.condition??undefined},h('span',{className:'hv-tag'},'Preset'),h('span',{className:'hv-name'},item.name,item.isDefault?` · ${t('hvDefault')}`:''),h('span',{className:'hv-tail'},item.enabled==='conditional'?t('hvConditional'):item.enabled===false?t('hvDisabledLabel'):item.fiberPhase?t('ph_'+item.fiberPhase):t('hvNotMounted')))))),
         h('dl',{className:'hv-kv hv-section'},h('dt',null,t('hvModule')),h('dd',{className:'hv-mono'},plugin.moduleName),h('dt',null,t('hvLayer')),h('dd',null,t('ly_'+plugin.layer))));
   }
-  function StationPlugins({ctx,t,station,rows,totals,total,inventory,reload,focus}){
-    // The open row follows a badge click (focus) until the user picks another row for the same station/focus.
-    const [choice,setChoice]=React.useState(null);
-    const [showAll,setShowAll]=React.useState(false);
-    const open=choice&&choice.station===station&&choice.focus===focus?choice.key:focus??null;
-    const setOpen=key=>setChoice({station,focus,key});
-    const rootRef=React.useRef(null);
-    React.useEffect(()=>{if(focus)rootRef.current?.scrollIntoView?.({block:'nearest',behavior:'smooth'});},[station,focus]);
-    const info=React.useMemo(()=>inventory.snapshot?stationPlugins(inventory.snapshot,station,rows,totals):null,[inventory.snapshot,station,rows,totals]);
-    const head=h('div',{className:'hv-bar'},h('h3',{className:'hv-station-title'},t('spTitle').replace('{station}',t(station))),h('div',{className:'hm-tools'},inventory.at&&h('span',{className:'hv-stamp',title:t('hvSnapshotHint')},`${t('hvUpdated')} ${new Date(inventory.at).toLocaleTimeString()}`),h('button',{type:'button',className:'hm-button',onClick:reload,'aria-label':t('hvRefresh')},'↻')));
-    if(inventory.status==='loading')return h('section',{className:'hv hv-station'},head,h('p',{className:'hv-note'},t('hvLoading')));
-    if(inventory.status==='error')return h('section',{className:'hv hv-station'},head,h('p',{role:'alert'},t('hvError')),h('p',{className:'hv-note hv-mono'},inventory.message));
-    const st=info.status;
-    const used=info.plugins.filter(plugin=>plugin.usage?.calls>0),idle=info.plugins.length-used.length;
-    const listed=showAll?info.plugins:used;
-    return h('section',{ref:rootRef,className:'hv hv-station','aria-label':t('spTitle').replace('{station}',t(station))},head,
-      h('div',{className:'hv-totals'},h('span',null,h('b',null,total),' ',t('spObserved')),
-        st.running>0&&h('span',{className:'hv-live'},`${st.running} ${t('active')}`),
-        h('span',null,h('b',null,st.success),' ',t('success').toLocaleLowerCase()),
-        st.error>0&&h('span',{style:{color:PHASE_COLOR.failed}},h('b',null,st.error),' ',t('error').toLocaleLowerCase()),
-        st.cancelled>0&&h('span',null,h('b',null,st.cancelled),' ',t('cancelled').toLocaleLowerCase()),
-        h('span',null,`${used.length} ${t('spUsed')}`)),
-      listed.length?h('ul',{className:'hv-list'},listed.map(plugin=>{
-        const usage=plugin.usage,title=textOf(ctx,plugin.title,shortName(plugin.moduleName)),isOpen=open===plugin.key;
-        return h('li',{key:plugin.key,className:'hv-sp-item','data-open':isOpen},
-          h('button',{type:'button',className:'hv-item hv-sp-row','aria-expanded':isOpen,onClick:()=>setOpen(isOpen?null:plugin.key),title:plugin.moduleName},
-            h('span',{className:'hv-dot','data-phase':plugin.phase,'aria-label':t('ph_'+plugin.phase)}),
-            h('span',{className:'hv-name'},title,title!==shortName(plugin.moduleName)&&h('small',null,shortName(plugin.moduleName))),
-            h('span',{className:'hv-tail'},
-              usage?.running?h('span',{className:'hv-live'},`${usage.running} ${t('active')} · `):null,
-              usage?`${usage.calls} ${t('hvCalls')}`:t('spNoCalls'),
-              usage?.errors?h('span',{style:{color:PHASE_COLOR.failed}},` · ${usage.errors} ${t('hvErrors')}`):null,
-              ` · ${t('ph_'+plugin.phase)}`, isOpen?' ▴':' ▾')),
-          isOpen&&h(PluginDetail,{ctx,t,plugin}));
-      })):h('p',{className:'hv-note'},t(info.plugins.length?'spNoneUsed':'spNone')),
-      idle>0&&h('button',{type:'button',className:'hm-button hv-more',onClick:()=>setShowAll(!showAll)},showAll?t('spHideIdle'):t('spShowIdle').replace('{count}',String(idle))),
-      info.unattributed>0&&h('p',{className:'hv-note'},t('spUnattributed').replace('{count}',String(info.unattributed))),
-      h('p',{className:'hv-note'},t('spHint')));
-  }
   const KIND_GLYPH={own:'◆',preset:'▣',dsh:'◇',base:'▢'};
   function ComponentCard({t,item,onOpen}){
     const label=item.kind==='preset'?item.name:shortName(item.name);
@@ -1828,7 +1689,6 @@ function treeLayout(nodes, jobs = [], selected = null, expand = {}) {
         h('div',{className:'hv-hero-main'},h('div',{className:'hv-hero-title',style:{fontSize:13.5}},pmTitle(ctx,t,node)),node.moduleName&&h('div',{className:'hv-sub hv-mono'},node.moduleName)),
         node.moduleName&&h(Pill,{t,phase:node.phase}),
         h('button',{type:'button',className:'hv-back','aria-label':t('pmClose'),onClick:onClose},'×')),
-      h(Stats,{items:[{label:t('hvCalls'),value:node.calls},{label:t('active'),value:node.running,tone:node.running?'live':undefined},{label:t('hvErrors'),value:node.errors,tone:node.errors?'error':undefined},{label:t('hvLast'),value:node.last?new Date(node.last).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'—'}]}),
       node.control&&h('p',{className:'hv-note',style:{margin:'2px 0 6px'}},t('pmControlHint')),
       h('section',{className:'hv-section',style:{marginTop:4}},h('h3',null,t('pmTools'),h('span',{className:'hv-n'},node.tools.length)),
         h('ul',{className:'hv-list pm-tools'},node.tools.map(tool=>h('li',{key:String(tool.tool),'data-running':tool.running>0,className:'pm-tool-row',role:'button',tabIndex:0,title:t('pmPickTool'),onClick:()=>onTool(tool.tool??null),onKeyDown:event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();onTool(tool.tool??null);}}},
@@ -1855,9 +1715,8 @@ function treeLayout(nodes, jobs = [], selected = null, expand = {}) {
       h('div',{className:'hv-hero',style:{marginBottom:10}},
         h('button',{type:'button',className:'hv-back','aria-label':t('hvBack'),title:t('hvBack'),onClick:onBack},'‹'),
         h('span',{className:'pm-station','aria-hidden':true},h('svg',{viewBox:'-12 -12 24 24',width:22,height:22},h('path',{d:stationIcon(tool.station??node.station)}))),
-        h('div',{className:'hv-hero-main'},h('div',{className:'hv-hero-title hv-mono',style:{fontSize:13.5}},tool.tool??t('pmOther')),h('div',{className:'hv-sub'},`${t('pmOfPlugin')} ${pmTitle(ctx,t,node)}`)),
+        h('div',{className:'hv-hero-main'},h('div',{className:'hv-hero-title hv-mono',style:{fontSize:13.5}},tool.tool??t('pmOther')),h('div',{className:'hv-sub'},`${t('pmOfPlugin')} ${pmTitle(ctx,t,node)}${avg===null?'':` · ${t('pmAvg')} ${formatTime(avg)}`}`)),
         h('button',{type:'button',className:'hv-back','aria-label':t('pmClose'),onClick:onClose},'×')),
-      h(Stats,{items:[{label:t('hvCalls'),value:tool.calls},{label:t('active'),value:tool.running,tone:tool.running?'live':undefined},{label:t('hvErrors'),value:tool.errors,tone:tool.errors?'error':undefined},{label:t('pmAvg'),value:avg===null?'—':formatTime(avg)}]}),
       h('section',{className:'hv-section',style:{marginTop:4}},h('h3',null,t('pmToolLog'),h('span',{className:'hv-n'},calls.length)),
         calls.length<tool.calls&&h('p',{className:'hv-note'},t('pmLogPartial').replace('{n}',String(calls.length)).replace('{m}',String(tool.calls))),
         shown.length?h('ol',{className:'pm-log'},shown.map(row=>{
@@ -1909,9 +1768,7 @@ function treeLayout(nodes, jobs = [], selected = null, expand = {}) {
   function MapPanel({useProjection,useTabInfo,sessionId,ctx}){
     const t=useLanguage(ctx),state=useProjection('harnessMap'),pressure=useProjection('contextPressure');
     const info=useTabInfo();
-    const [filter,setFilter]=React.useState('all');
-    const [focusPlugin,setFocusPlugin]=React.useState(null);
-    const [view,setViewState]=React.useState(lastView);const setView=value=>{lastView=value;setViewState(value);};
+    const [view,setViewState]=React.useState(lastView==='harness'?'harness':'map');const setView=value=>{lastView=value;setViewState(value);};
     const [selected,setSelected]=React.useState(null);
     const [harnessFocus,setHarnessFocus]=React.useState(null);
     const [selectedTool,setSelectedTool]=React.useState(undefined);
@@ -1919,23 +1776,13 @@ function treeLayout(nodes, jobs = [], selected = null, expand = {}) {
     const [openTools,setOpenTools]=React.useState(false);
     const choosePlugin=key=>{setSelected(key);setSelectedTool(undefined);setOpenTools(false);};
     const toggleKind=kind=>setOpenKinds(list=>list.includes(kind)?list.filter(item=>item!==kind):[...list,kind]);
-    React.useEffect(()=>{setFilter('all');setSelected(null);setSelectedTool(undefined);},[sessionId]);
+    React.useEffect(()=>{setSelected(null);setSelectedTool(undefined);},[sessionId]);
     const [reduced,setReduced]=React.useState(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const [documentVisible,setDocumentVisible]=React.useState(()=>!document.hidden);
     React.useEffect(()=>{const media=window.matchMedia('(prefers-reduced-motion: reduce)');const change=()=>setReduced(media.matches);media.addEventListener('change',change);return()=>media.removeEventListener('change',change);},[]);
     React.useEffect(()=>{const change=()=>setDocumentVisible(!document.hidden);document.addEventListener('visibilitychange',change);return()=>document.removeEventListener('visibilitychange',change);},[]);
     const visible=documentVisible&&info.tab.visible;
-    const baseline=React.useRef(null);
     const board=React.useMemo(()=>boardFrom(state,pressure),[state,pressure]);
-    const drawing=React.useMemo(()=>{
-      if(view!=='stations')return null;
-      const now=Date.now();
-      const prior=baseline.current?.sessionId===sessionId?baseline.current.value:null;
-      const frame=presentationBoard(board,prior,now,visible);
-      baseline.current={sessionId,value:frame.previous};
-      const names=Object.fromEntries(lot.STATIONS.map(station=>[station.id,t(station.id==='web'?'network':station.id).replace(/[<>&"]/g,char=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[char]))]));
-      return lot.drawMap(frame.display,now,{theme:'dark',background:'transparent',colors:{ground:'var(--dsw-alias-bg-base)',raised:'var(--dsw-alias-bg-layer-1)',line:'var(--dsw-alias-border-l2)',spoke:'var(--dsw-alias-border-l1)',bone:'var(--dsw-alias-label-primary)',ash:'var(--dsw-alias-label-secondary)',dim:'var(--dsw-alias-label-secondary)',accent:'#4d6bfe',hot:'#4d6bfe',red:'var(--dsw-alias-state-error-primary)',mem:'#4d6bfe',memHot:'#4d6bfe',trail:'var(--dsw-alias-label-secondary)'},layout:'you-top',core:'HARNESS',motion:!reduced&&visible?'full':'reduced',contextCost:false,t:{stations:names}});
-    },[board,sessionId,visible,reduced,t,view]);
     const rows=state?.rows??[],running=rows.filter(row=>row.status==='running');
     const [inventory,reloadInventory]=useInventory(ctx,visible&&view!=='harness');
     const graph=React.useMemo(()=>pluginGraph(inventory.snapshot,rows,state?.tools??null,Infinity),[inventory.snapshot,rows,state?.tools]);
@@ -1943,22 +1790,13 @@ function treeLayout(nodes, jobs = [], selected = null, expand = {}) {
     const [,setTick]=React.useState(0);
     const activity=harnessActivity(rows,Date.now());
     React.useEffect(()=>{if(view!=='map'||!['context','handoff'].includes(activity.phase))return;const id=setTimeout(()=>setTick(value=>value+1),2600);return()=>clearTimeout(id);},[view,activity.phase,rows]);
-    const badges=React.useMemo(()=>inventory.snapshot?mapPlugins(inventory.snapshot,rows,2,state?.tools??null):null,[inventory.snapshot,rows,state?.tools]);
-    const openPlugin=(station,key)=>{setFilter(station);setFocusPlugin(key);};
     const entries=feedEntries(rows,state?.model?.name,t('step'),value=>actionText(value,t));
     const now=nowLine(entries,state?.model?.name,board.context,key=>t(key),t(state?'waiting':'unavailable'),count=>' '+t('andMore').replace('{count}',String(count)));
-    const views=['map','stations','harness'];
+    const views=['map','harness'];
     const nowBar=h('div',{className:'hm-now'},h('span',{className:'hm-now-what','aria-live':'polite',title:now.what},now.what),h('span',{className:'hm-now-meter',title:now.meter},now.meter));
     let content;
     if(view==='harness'){
       content=h(HarnessPanel,{key:harnessFocus??'root',ctx,t,rows,totals:state?.tools??null,visible,focus:harnessFocus});
-    }else if(view==='stations'){
-      content=h(React.Fragment,null,
-        // Trusted, vendored pure renderer. Every dynamic text is escaped by upstream drawMap.
-        h(LiveSvg,{visible,markup:drawing,filter,onFilter:value=>{setFilter(value);setFocusPlugin(null);},badges,onPlugin:openPlugin,t,label:`${t('title')} · ${running.length} ${t('active')} · ${board.context===undefined?t('noContext'):'≈'+Math.round(board.context)+'% '+t('context')}`}),
-        nowBar,
-        filter!=='all'&&h(StationPlugins,{key:filter,ctx,t,station:filter,rows,totals:state?.tools??null,total:state?.counts?.[filter]??0,inventory,reload:reloadInventory,focus:focusPlugin}),
-        h('section',{className:'hm-feed','aria-label':t('recent')},h('div',{className:'hm-feed-controls'},h('span',{className:'hm-filter-caption','aria-live':'polite'},filter==='all'?t('all'):`${t('filter')}: ${t(filter)}`),h('button',{type:'button',className:'hm-button','aria-pressed':filter==='all',onClick:()=>setFilter('all')},t('all'))),h(LiveRows,{key:sessionId,entries:filter==='all'?entries:entries.filter(entry=>entry.station===filter),t}),filter!=='all'&&!entries.some(entry=>entry.station===filter)&&h('p',{className:'hm-sub'},t('noData'))));
     }else{
       const focusJob=typeof selected==='string'&&selected.startsWith('job:')?activity.jobs.find(job=>'job:'+job.key===selected)??null:null;
       const focusNode=selected&&!focusJob?(graph.all??graph.nodes).find(node=>node.key===selected)??graph.nodes.find(node=>node.key===selected)??null:null;
@@ -1977,10 +1815,11 @@ function treeLayout(nodes, jobs = [], selected = null, expand = {}) {
         nowBar,
         focusTool?h(ToolFocus,{key:focusNode.key+':'+focusTool.tool,ctx,t,node:focusNode,tool:focusTool,rows,allTools:state?.tools??null,log:focusTool.tool?state?.tools?.[focusTool.tool]?.log:null,onBack:()=>setSelectedTool(undefined),onClose:()=>choosePlugin(null)})
         :focusJob?h('section',{className:'hv pm-focus','aria-label':t(JOB_NAME[focusJob.key])},h('div',{className:'hv-hero',style:{marginBottom:6}},h('span',{className:'pm-station','aria-hidden':true},h('svg',{viewBox:'-12 -12 24 24',width:22,height:22},h('path',{d:stationIcon(focusJob.station)}))),h('div',{className:'hv-hero-main'},h('div',{className:'hv-hero-title',style:{fontSize:13.5}},t(JOB_NAME[focusJob.key])),h('div',{className:'hv-sub'},t('pmJobOwn'))),h('button',{type:'button',className:'hv-back','aria-label':t('pmClose'),onClick:()=>choosePlugin(null)},'×')),h('p',{className:'hv-note',style:{margin:0}},t(JOB_HINT[focusJob.key]))):focusNode&&!focusNode.group&&h(PluginFocus,{key:focusNode.key,ctx,t,node:focusNode,onClose:()=>choosePlugin(null),onTool:setSelectedTool,onOpenHarness:key=>{setHarnessFocus(key);setView('harness');}}),
-        h('section',{className:'hm-feed','aria-label':t('recent')},h('div',{className:'hm-feed-controls'},h('span',{className:'hm-filter-caption','aria-live':'polite'},focusJob?`${t('pmFilter')}: ${t(JOB_NAME[focusJob.key])}`:focusTool?`${t('pmFilter')}: ${focusTool.tool??t('pmOther')}`:focusNode?`${t('pmFilter')}: ${focusNode.group?t('pmGroup').replace('{n}',String(focusNode.members.length)):pmTitle(ctx,t,focusNode)}`:t('all')),(focusNode||focusJob)&&h('button',{type:'button',className:'hm-button',onClick:()=>choosePlugin(null)},t('all'))),h(LiveRows,{key:sessionId+':'+(focusJob?selected:focusNode?.key??'all')+':'+(focusTool?.tool??''),entries:mapEntries,t})));
+        // With a plugin or tool picked, its panel already lists the calls: the feed would only repeat them.
+        !focusNode&&h('section',{className:'hm-feed','aria-label':t('recent')},h('div',{className:'hm-feed-controls'},h('span',{className:'hm-filter-caption','aria-live':'polite'},focusJob?`${t('pmFilter')}: ${t(JOB_NAME[focusJob.key])}`:focusTool?`${t('pmFilter')}: ${focusTool.tool??t('pmOther')}`:focusNode?`${t('pmFilter')}: ${focusNode.group?t('pmGroup').replace('{n}',String(focusNode.members.length)):pmTitle(ctx,t,focusNode)}`:t('all')),(focusNode||focusJob)&&h('button',{type:'button',className:'hm-button',onClick:()=>choosePlugin(null)},t('all'))),h(LiveRows,{key:sessionId+':'+(focusJob?selected:focusNode?.key??'all')+':'+(focusTool?.tool??''),entries:mapEntries,t})));
     }
-    return h('section',{className:'hm-root','aria-label':t('title')},h('style',null,css+feedCss+detailCss+selectionCss+asciiCss+harnessCss+treeCss),
-      h('header',{className:'hm-toolbar'},h('h2',{className:'hm-title'},t('title')),h('div',{className:'hm-tools'},h('div',{className:'hm-views',role:'group'},views.map(key=>h('button',{key,type:'button','aria-pressed':view===key,onClick:()=>{setHarnessFocus(null);setView(key);}},t(key==='map'?'viewMap':key==='stations'?'viewStations':'viewHarness')))),view!=='harness'&&h('span',{className:'hm-live'},'● ',t('live')))),
+    return h('section',{className:'hm-root','aria-label':t('title')},h('style',null,css+feedCss+detailCss+harnessCss+treeCss),
+      h('header',{className:'hm-toolbar'},h('h2',{className:'hm-title'},t('title')),h('div',{className:'hm-tools'},h('div',{className:'hm-views',role:'group'},views.map(key=>h('button',{key,type:'button','aria-pressed':view===key,onClick:()=>{setHarnessFocus(null);setView(key);}},t(key==='map'?'viewMap':'viewHarness')))),view!=='harness'&&h('span',{className:'hm-live'},'● ',t('live')))),
       content);
   }
   const dockCss=`.hm-launcher{display:inline-flex;margin:0}.hm-dock{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;font-weight:600;line-height:18px;cursor:pointer;transition:border-color .15s,background .15s}.hm-dock:hover{border-color:var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2,var(--dsw-alias-bg-layer-1))}.hm-dock:focus-visible{outline:2px solid #4d6bfe;outline-offset:1px}.hm-dock-icon{flex:none;fill:currentColor;stroke:currentColor;stroke-width:1.1;stroke-linecap:round}.hm-dock-icon path{fill:none;opacity:.6}.hm-dock-core{fill:none;stroke-width:1.4}.hm-dock[data-tone=run] .hm-dock-icon,.hm-dock[data-tone=think] .hm-dock-core{color:#4d6bfe;stroke:#4d6bfe}.hm-dock-chip{display:inline-flex;align-items:center;gap:5px;font-weight:500;font-size:11px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}.hm-dock-dot{width:7px;height:7px;border-radius:50%;background:#4d6bfe;animation:hm-dock-pulse 1.2s ease-in-out infinite}@keyframes hm-dock-pulse{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.hm-dock-dot{animation:none}}`;

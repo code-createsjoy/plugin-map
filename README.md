@@ -66,7 +66,7 @@ Chế độ **Bản đồ** giờ là một cây tỏa từ trên xuống, chia 
 - Khi harness không gọi plugin nào, map vẫn cho thấy việc nó đang làm ở tầng **Việc không dùng plugin**; nhánh có lỗi ghi số lỗi (✕). Nhánh đang chạy sáng lên và có chấm chạy dọc đường nối. Bấm vào một việc để xem giải thích và lọc feed theo việc đó.
 - Bấm vào một plugin để các tool, skill và subagent của nó tỏa ra ở hàng dưới. Cây chỉ dài thêm xuống dưới, bề ngang cố định nên map không bị co giãn.
 
-Bản đồ trạm cũ vẫn ở chế độ **Trạm**.
+Từ 0.9.1 chế độ **Trạm** (bản đồ trạm lot-map cũ) đã được bỏ; panel chỉ còn **Bản đồ** và **Harness**. Các mục về trạm ở trên là lịch sử. Khi chọn một plugin hoặc một tool, panel chi tiết thay cho danh sách hoạt động, và không còn ô số liệu lượt gọi/đang chạy/lỗi/lần cuối vì các số đó đã có trên map và trong danh sách tool.
 
 ### Harness của bạn (0.6.7)
 

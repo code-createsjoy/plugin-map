@@ -77,13 +77,7 @@ test('compact native feed has one-line columns, full label tooltip, no old metad
   assert.match(template,/width:92%;max-width:480px/);
   assert.doesNotMatch(template,/h\('footer'/);
   assert.match(template,/border-radius:50%!important/);
-  assert.match(template,/height:`\$\{10\.5\*460\/430\}%`/);
   assert.match(template,/hm-select-glow 2\.8s/);
   assert.match(template,/brand-primary,#4d6bfe/);
   assert.match(template,/data-status=ok.*state-success-primary/);
-  assert.match(template,/className:'hm-station-hit'/);
-  assert.match(template,/'aria-pressed':filter===key/);
-  assert.match(template,/onFilter\(filter===key\?'all':key\)/);
-  assert.match(template,/entries\.filter\(entry=>entry\.station===filter\)/);
-  assert.match(template,/React\.useEffect\(\(\)=>\{setFilter\('all'\);setSelected\(null\);setSelectedTool\(undefined\);\},\[sessionId\]\)/);
 });

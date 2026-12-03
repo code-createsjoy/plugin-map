@@ -185,57 +185,6 @@ test('built client renders the harness frame, a layer and a plugin detail', asyn
   delete globalThis.window; delete globalThis.document;
 });
 
-test('clicking a map station shows its plugins with calls, status and inline detail', async () => {
-  const {React, render} = runtime();
-  let module;
-  globalThis.window = {__ModuleLoader__: {load: def => { module = def; }}, matchMedia: () => ({matches: true, addEventListener() {}, removeEventListener() {}})};
-  globalThis.document = {hidden: false, addEventListener() {}, removeEventListener() {}};
-  new Function(fs.readFileSync(new URL('../client.js', import.meta.url), 'utf8'))();
-  const plugin = module.factory(() => React);
-  const registered = {}, dicts = {};
-  const ctx = {
-    effect: fn => fn(), logger: console, inject: (deps, fn) => { assert.ok([['remote', 'remote.pluginInventory'], ['remote', 'remote.pluginManager']].some(want => JSON.stringify(want) === JSON.stringify(deps))); fn(ctx); },
-    locale: {register: (ns, value) => { dicts[ns] = value; }, bind: () => key => dicts.harnessMap.vi[key] ?? key, subscribe: () => () => {}, getSnapshot: () => 'vi', resolveText: text => text.vi ?? text.en},
-    sidebarRightTabs: {register() {}}, sidebarRight: {openTab() {}},
-    slots: {inject: (_, fn) => fn(), register: (spec, component) => { registered[spec.name] = component; }},
-    remote: {pluginInventory: {list: async () => ({ok: true, value: snapshot})}, pluginManager: {listBundles: async () => ({ok: true, value: bundles})}},
-  };
-  plugin.apply(ctx);
-  const state = session();
-  const props = {sessionId: 's2', ctx, useProjection: key => key === 'harnessMap' ? state : {projectedTokens: 10, contextWindow: 100}, useTabInfo: () => ({tab: {visible: true}})};
-  const draw = () => render(registered['sidebar.right.pane.tab'](props));
-  let tree = draw();
-  find(tree, node => node.type === 'button' && textOf(node) === 'Trạm')[0].props.onClick();
-  tree = draw();
-  find(tree, node => node.type === 'button' && node.props['aria-label'] === 'Lọc theo trạm: Shell')[0].props.onClick();
-  tree = draw();
-  assert.match(textOf(tree), /Plugin ở trạm Shell/);
-  const refresh = find(tree, node => node.type === 'button' && node.props['aria-label'] === 'Làm mới')[0];
-  await refresh.props.onClick();
-  tree = draw();
-  const text = textOf(tree);
-  assert.match(text, /1 sự kiện đã ghi nhận/);
-  assert.match(text, /1 đang chạy · 1 lượt gọi · Đã nạp/);
-  assert.match(text, /1 plugin được dùng/);
-  assert.doesNotMatch(text, /bash-persistent/, 'unused plugins hidden by default');
-  find(tree, node => node.type === 'button' && textOf(node).startsWith('Hiện thêm'))[0].props.onClick();
-  assert.match(textOf(draw()), /bash-persistent.*chưa gọi · Đã tắt/);
-  find(draw(), node => node.type === 'button' && textOf(node) === 'Chỉ hiện plugin được dùng')[0].props.onClick();
-  find(tree, node => node.type === 'button' && node.props.className === 'hv-item hv-sp-row' && textOf(node).startsWith('tool-bash'))[0].props.onClick();
-  const detail = textOf(draw());
-  assert.match(detail, /@deepseek-ai\/dsh-tool-bash/);
-  assert.match(detail, /run tests/);
-  assert.match(detail, /Tool mà plugin đăng ký/);
-  // Model station lists LLM plugins with their failure, without inventing call counts.
-  find(draw(), node => node.type === 'button' && node.props['aria-label'] === 'Lọc theo trạm: Model')[0].props.onClick();
-  await find(draw(), node => node.type === 'button' && node.props['aria-label'] === 'Làm mới')[0].props.onClick();
-  const modelText = textOf(draw());
-  assert.match(modelText, /Chưa có plugin nào ở trạm này được gọi/);
-  find(draw(), node => node.type === 'button' && textOf(node).startsWith('Hiện thêm'))[0].props.onClick();
-  assert.match(textOf(draw()), /llm-pi-ai.*chưa gọi · Lỗi/);
-  delete globalThis.window; delete globalThis.document;
-});
-
 test('map badges show only plugins used in this session', () => {
   const badges = mapPlugins(snapshot, session().rows);
   assert.deepEqual(badges.shell.chips.map(chip => [chip.abbr, chip.calls, chip.running]), [['bash', 1, 1]]);
@@ -252,49 +201,6 @@ test('badge labels stay readable and distinct within a station', () => {
   assert.deepEqual(badgeLabels([D('dsh-tool-fs'), D('dsh-tool-pwsh'), D('dsh-mcp-client')]), ['fs', 'pwsh', 'mcp']);
   assert.deepEqual(badgeLabels([D('dsh-fs-local'), D('dsh-fs-patch')]), ['fs-local', 'fs-patch']);
   assert.deepEqual(badgeLabels([D('dsh-compaction-basic')]), ['compacti']);
-});
-
-test('clicking a plugin badge on the map selects its station and opens the plugin detail', async () => {
-  const {React, render} = runtime();
-  let module;
-  globalThis.window = {__ModuleLoader__: {load: def => { module = def; }}, matchMedia: () => ({matches: true, addEventListener() {}, removeEventListener() {}})};
-  globalThis.document = {hidden: false, addEventListener() {}, removeEventListener() {}};
-  new Function(fs.readFileSync(new URL('../client.js', import.meta.url), 'utf8'))();
-  const plugin = module.factory(() => React);
-  const registered = {}, dicts = {};
-  const ctx = {
-    effect: fn => fn(), logger: console, inject: (deps, fn) => fn(ctx),
-    locale: {register: (ns, value) => { dicts[ns] = value; }, bind: () => key => dicts.harnessMap.vi[key] ?? key, subscribe: () => () => {}, getSnapshot: () => 'vi', resolveText: text => text.vi ?? text.en},
-    sidebarRightTabs: {register() {}}, sidebarRight: {openTab() {}},
-    slots: {inject: (_, fn) => fn(), register: (spec, component) => { registered[spec.name] = component; }},
-    remote: {pluginInventory: {list: async () => ({ok: true, value: snapshot})}, pluginManager: {listBundles: async () => ({ok: true, value: bundles})}},
-  };
-  plugin.apply(ctx);
-  const state = session();
-  const props = {sessionId: 's3', ctx, useProjection: key => key === 'harnessMap' ? state : {projectedTokens: 10, contextWindow: 100}, useTabInfo: () => ({tab: {visible: true}})};
-  const draw = () => render(registered['sidebar.right.pane.tab'](props));
-  // The map view reads the inventory itself; resolve it through the station panel's refresh after selecting a station.
-  let tree = draw();
-  find(tree, node => node.type === 'button' && textOf(node) === 'Trạm')[0].props.onClick();
-  tree = draw();
-  assert.equal(find(tree, node => node.props?.className === 'hm-plugin-badge').length, 0, 'no badges before the inventory arrives');
-  find(tree, node => node.type === 'button' && node.props['aria-label'] === 'Lọc theo trạm: Files')[0].props.onClick();
-  await find(draw(), node => node.type === 'button' && node.props['aria-label'] === 'Làm mới')[0].props.onClick();
-  find(draw(), node => node.type === 'button' && node.props['aria-pressed'] === true && node.props['aria-label'] === 'Lọc theo trạm: Files')[0].props.onClick();
-  tree = draw();
-  assert.equal(find(tree, node => node.props?.className === 'hv hv-station').length, 0);
-  const badges = find(tree, node => node.props?.className === 'hm-plugin-badge');
-  assert.deepEqual(badges.map(textOf).sort(), ['bash 1', 'fs 1', 'mcp 1'], 'only used plugins are drawn');
-  assert.equal(badges.some(node => /⧉/.test(textOf(node))), false, 'no badges for unused plugins');
-  const bash = badges.find(node => node.props.title.startsWith('@deepseek-ai/dsh-tool-bash ·'));
-  assert.equal(bash.props['data-running'], true);
-  assert.equal(textOf(bash), 'bash 1');
-  bash.props.onClick({stopPropagation() {}});
-  const detail = textOf(draw());
-  assert.match(detail, /Plugin ở trạm Shell/);
-  assert.match(detail, /@deepseek-ai\/dsh-tool-bash/);
-  assert.match(detail, /run tests/);
-  delete globalThis.window; delete globalThis.document;
 });
 
 test('plugin call counts cover the whole session, not only retained rows', () => {
@@ -412,7 +318,7 @@ test('work map: harness in the centre, clicking a plugin shows its tools, work a
   assert.match(text, /read/);
   assert.doesNotMatch(text, /Việc đã làm/, 'the plugin panel only lists the tools it called');
   assert.match(text, /Bấm vào một tool/);
-  assert.match(textOf(tree), /Plugin: tool-fs/);
+  assert.equal(find(tree, node => node.props?.className === 'hm-feed').length, 0, 'the plugin panel replaces the feed');
   // Clicking a tool on the map opens its log: what each call did, its status and timing; the feed follows.
   find(tree, node => node.props?.className === 'pm-tool')[0].props.onClick({stopPropagation() {}});
   tree = draw();
@@ -422,7 +328,7 @@ test('work map: harness in the centre, clicking a plugin shows its tools, work a
   assert.match(textOf(log), /app\.ts/);
   assert.match(textOf(log), /Lượt/);
   assert.equal(find(tree, node => node.props?.className === 'pm-tool' && node.props['data-selected'] === true).length, 1, 'the picked tool is marked on the map');
-  assert.match(textOf(tree), /Plugin: read/);
+  assert.equal(find(tree, node => node.props?.className === 'hm-feed').length, 0, 'the tool log replaces the feed');
   // Clicking one log entry expands its details: timing, where it ran, other calls in that step, its id.
   const entry = find(log, node => node.props?.className === 'pm-log-hit')[0];
   assert.equal(entry.props['aria-expanded'], false);

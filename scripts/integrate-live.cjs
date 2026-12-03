@@ -7,7 +7,6 @@ const dict=current.slice(dictStart,dictEnd);
 let renderer=fs.readFileSync('renderer.generated.js','utf8');
 let adapter=fs.readFileSync('lot-adapter.js','utf8').replaceAll('export function ','function ');
 const template=fs.readFileSync('scripts/live-client.template','utf8');
-const svg=fs.readFileSync('live-svg.js','utf8').replaceAll('export function ','function ');
 const feed=fs.readFileSync('feed.js','utf8').replace(/^export /gm,'');
 const harness=fs.readFileSync('harness.js','utf8').replace(/^export /gm,'');
-fs.writeFileSync('client.js',template.replace('/* RENDERER */',renderer).replace('/* ADAPTER */',adapter).replace('/* DICTIONARIES */',dict).replace('/* SVG PATCH */',svg).replace('/* FEED */',feed).replace('/* HARNESS */',harness));
+fs.writeFileSync('client.js',template.replace('/* RENDERER */',renderer).replace('/* ADAPTER */',adapter).replace('/* DICTIONARIES */',dict).replace('/* FEED */',feed).replace('/* HARNESS */',harness));

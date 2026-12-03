@@ -72,7 +72,7 @@ test('waiting loop is ambient and limited to running stations, suppressed in red
 test('native client embeds actual renderer with no standalone UI or history controls',()=>{
   const source=read('client.js');
   assert.ok(source.includes(read('renderer.generated.js')));
-  assert.match(source,/lot\.drawMap/);assert.match(source,/useProjection\('harnessMap'\)/);
+  assert.match(source,/lot\.STATIONS/);assert.match(source,/useProjection\('harnessMap'\)/);
   assert.doesNotMatch(source,/type:'range'|Inspecting history|<iframe|fetch\(/);
   assert.match(source,/media\.addEventListener/);
 });
