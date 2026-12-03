@@ -37,8 +37,13 @@ test('Client lazily registers only native tab and launcher; unregister releases 
       register(options, component) { assert.equal(typeof component,'function'); return add(options.key ?? options.id); },
     },
   };
+  ctx.inject = (deps, fn) => {
+    const name = deps[1];
+    assert.ok(['remote.pluginInventory', 'remote.pluginManager'].includes(name) && deps[0] === 'remote');
+    fn({remote: {pluginInventory: {list: async () => ({ok: true, value: {entries: []}})}, pluginManager: {listBundles: async () => ({ok: true, value: []})}}, effect(fn) { const d = fn(); cleanup.push(d); add(name); cleanup.push(() => active.delete(name)); return d; }});
+  };
   implementation.apply(ctx);
-  assert.equal(active.size,4);
+  assert.equal(active.size,6);
   for (const dispose of cleanup.reverse()) dispose();
   assert.equal(active.size,0);
 });

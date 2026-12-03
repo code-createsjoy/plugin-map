@@ -767,7 +767,29 @@ function patchSvg(container, markup) {
     },[mapRef,visible]);
     return h('canvas',{ref:canvasRef,width:460,height:430,className:'hm-ascii','aria-hidden':true});
   }
-  function LiveSvg({markup,label,filter,onFilter,t,visible}){const ref=React.useRef(null);React.useLayoutEffect(()=>{if(ref.current)patchSvg(ref.current,markup);},[markup]);return h('div',{className:'hm-map-wrap','data-visible':visible},h(AsciiBackdrop,{mapRef:ref,visible}),h('div',{ref,className:'hm-map',role:'img','aria-label':label}),h('svg',{className:'hm-selection-svg',viewBox:'0 0 460 430','aria-hidden':true},lot.STATIONS.map((station,index)=>{const key=station.id==='web'?'network':station.id;if(filter!==key)return null;const angle=index*2*Math.PI/lot.STATIONS.length;const cx=230+176*Math.sin(angle),cy=212-164*Math.cos(angle);return h('g',{key},h('circle',{cx,cy,r:25,fill:'none',stroke:'#4d6bfe',strokeWidth:2,className:'hm-selection-ring'}),h('circle',{cx,cy,r:28,fill:'none',stroke:'#4d6bfe',strokeWidth:1,opacity:.25}));})),h('div',{className:'hm-station-controls',role:'group','aria-label':t('filter')},lot.STATIONS.map((station,index)=>{const key=station.id==='web'?'network':station.id;const angle=index*2*Math.PI/lot.STATIONS.length;return h('button',{key,type:'button',className:'hm-station-hit',style:{borderRadius:'50%',minWidth:0,minHeight:0,width:'10.5%',height:`${10.5*460/430}%`,left:`${(230+176*Math.sin(angle))/460*100}%`,top:`${(212-164*Math.cos(angle))/430*100}%`},'aria-label':`${t('filter')}: ${t(key)}`,'aria-pressed':filter===key,title:`${t('filter')}: ${t(key)}`,onClick:()=>onFilter(filter===key?'all':key)},h('span',{className:'hm-sr-only'},t(key)));})));}
+
+  // Plugin badges beside each station; geometry matches the station hit buttons (viewBox 460x430).
+  // Only plugins used in this session are drawn: named badges with call counts, extra used plugins as "+N".
+  function PluginBadges({badges,t,onPlugin}){
+    const items=[];
+    lot.STATIONS.forEach((station,index)=>{
+      const key=station.id==='web'?'network':station.id,info=badges[key];
+      if(!info||!info.total)return;
+      const angle=index*2*Math.PI/lot.STATIONS.length,cx=230+176*Math.sin(angle),cy=212-164*Math.cos(angle);
+      // Badges grow away from the map's vertical axis, beside the node and above its label.
+      const side=Math.sin(angle)>0.05?1:Math.sin(angle)<-0.05?-1:1;
+      let x=cx+side*27;const y=cy-12;
+      const chips=[...info.chips.map(chip=>({...chip,kind:'plugin',text:`${chip.abbr} ${chip.calls>999?'999+':chip.calls}`})),...(info.more>0?[{kind:'more',key:key+':more',phase:'none',text:`+${info.more}`}]:[])];
+      for(const chip of chips){
+        const width=chip.text.length*5.2+10;
+        const title=chip.kind==='more'?`${t('spTitle').replace('{station}',t(key))}: ${info.total} ${t('hvPlugins')}`:`${chip.moduleName} · ${chip.calls} ${t('hvCalls')}${chip.errors?` · ${chip.errors} ${t('hvErrors')}`:''} · ${t('ph_'+chip.phase)}`;
+        items.push(h('button',{key:key+':'+chip.key,type:'button',className:'hm-plugin-badge','data-phase':chip.phase??'none','data-running':chip.running>0,'data-kind':chip.kind,style:{left:`${x/460*100}%`,top:`${y/430*100}%`,transform:side>0?'translate(0,-50%)':'translate(-100%,-50%)'},title,'aria-label':title,onClick:event=>{event.stopPropagation();onPlugin(key,chip.kind==='plugin'?chip.key:null);}},chip.text));
+        x+=side*(width+3);
+      }
+    });
+    return h('div',{className:'hm-plugin-badges',role:'group','aria-label':t('hvPlugins')},items);
+  }
+  function LiveSvg({markup,label,filter,onFilter,t,visible,badges,onPlugin}){const ref=React.useRef(null);React.useLayoutEffect(()=>{if(ref.current)patchSvg(ref.current,markup);},[markup]);return h('div',{className:'hm-map-wrap','data-visible':visible},h(AsciiBackdrop,{mapRef:ref,visible}),h('div',{ref,className:'hm-map',role:'img','aria-label':label}),h('svg',{className:'hm-selection-svg',viewBox:'0 0 460 430','aria-hidden':true},lot.STATIONS.map((station,index)=>{const key=station.id==='web'?'network':station.id;if(filter!==key)return null;const angle=index*2*Math.PI/lot.STATIONS.length;const cx=230+176*Math.sin(angle),cy=212-164*Math.cos(angle);return h('g',{key},h('circle',{cx,cy,r:25,fill:'none',stroke:'#4d6bfe',strokeWidth:2,className:'hm-selection-ring'}),h('circle',{cx,cy,r:28,fill:'none',stroke:'#4d6bfe',strokeWidth:1,opacity:.25}));})),h('div',{className:'hm-station-controls',role:'group','aria-label':t('filter')},lot.STATIONS.map((station,index)=>{const key=station.id==='web'?'network':station.id;const angle=index*2*Math.PI/lot.STATIONS.length;return h('button',{key,type:'button',className:'hm-station-hit',style:{borderRadius:'50%',minWidth:0,minHeight:0,width:'10.5%',height:`${10.5*460/430}%`,left:`${(230+176*Math.sin(angle))/460*100}%`,top:`${(212-164*Math.cos(angle))/430*100}%`},'aria-label':`${t('filter')}: ${t(key)}`,'aria-pressed':filter===key,title:`${t('filter')}: ${t(key)}`,onClick:()=>onFilter(filter===key?'all':key)},h('span',{className:'hm-sr-only'},t(key)));}),badges&&h(PluginBadges,{badges,t,onPlugin})));}
       const dicts = {
       en: {
         andMore: 'and {count} more', open: 'Open Harness Map', title: 'Work map', intro: 'Follow the work, not the log.', motion: 'Motion', live: 'Follow live',  all: 'All',
@@ -781,6 +803,10 @@ function patchSvg(container, markup) {
         edgeHint: 'Arrows show recorded dispatch, result and event order; they do not infer hidden dependencies.',
         privacy: 'File basenames may be shown. Contents, full paths, raw commands and prompts stay out of this map.',
         retry: 'Retry / resend', noData: 'No observed activity for this station.', failure: 'The map could not render. Close and reopen this tab.', guide: 'See requests, tools and workflow transitions in this session.',
+        viewMap: 'Work map', viewHarness: 'Harness', hvFrame: 'Harness frame', hvRefresh: 'Refresh', hvLoading: 'Reading harness inventory…', hvError: 'Could not read the plugin inventory from the Host.', hvRetry: 'Try again', hvUpdated: 'Snapshot', hvPlugins: 'plugins', hvLoader: 'Loader entries', hvPresets: 'Agent presets', hvDefault: 'default', hvBroken: 'broken', hvFailedList: 'Plugins needing attention', hvSearch: 'Filter plugins', hvEmpty: 'No plugin matches.', hvModule: 'Module', hvLayer: 'Layer', hvPhase: 'Phase', hvEntries: 'Loader entries', hvInPresets: 'Composed in presets', hvTools: 'Tools it registers', hvUsage: 'Activity in this session', hvCalls: 'calls', hvErrors: 'errors', hvLast: 'last', hvShared: 'Several loaded plugins can register this tool; the call is counted for each.', hvNoUsage: 'No tool call from this plugin observed in this session.', hvNoTools: 'No known model tool. It may provide services, UI or context instead.', hvDiagnostic: 'Startup diagnostic', hvConditional: 'conditional', hvEnabled: 'enabled', hvDisabledLabel: 'disabled', hvNotMounted: 'not in a live composition', hvSnapshotHint: 'Read-only snapshot of pluginInventory/list. It cannot enable, disable or install plugins.', hvRecent: 'Recent calls', viewStations: 'Stations', pmFilter: 'Plugin', pmToolsOf: 'Tools of {name}', pmOther: 'Other tools', pmHarness: 'Harness', pmThinking: 'model thinking…', pmIdle: 'waiting', pmAria: 'Plugin map: the harness and the plugins it used', pmMore: '+{n} more plugins (see Harness tab)', pmEmpty: 'No plugin called in this session yet', pmClose: 'Close', pmTools: 'Tools it called', pmWork: 'What it did', pmOpenDetail: 'Full plugin details →', pmYou: 'You', pmYouHint: 'Your request goes to the harness and its model', pmRequest: 'request sent…', pmModel: 'model', pmFileNow: 'working on it', pmKindTool: 'tool', pmKindFile: 'file', pmKindSkill: 'skill', pmKindTarget: 'target', pmKindAgent: 'subagent', pmKindPlugin: 'plugin', pmGroup: '+{n} plugins', pmControlHint: 'Control plugin: it changes the harness setup (turn plugins on or off, install or remove them) or inspects it. It does not call other plugins.', pmReconfig: 'reconfigured', pmNameManager: 'Plugin settings', pmNameMarket: 'Plugin market', pmNameInspect: 'Runtime inspector', pmGroupHint: '{n} more plugins used later in this session: open to see them', pmLogStatus: 'Status', pmLogAction: 'What it did', pmLogTarget: 'Target', pmLogStart: 'Started', pmLogEnd: 'Finished', pmLogDur: 'Duration', pmLogWhere: 'Where', pmLogOrder: 'call {n} of {m} in this step', pmLogModel: 'Model step', pmLogId: 'Call id', pmLogSame: 'Other calls in the same step', pmLogAlone: 'This was the only tool call in its step.', pmLogPrivacy: 'Arguments and results are not recorded: only the action summary and file name are kept.', pmPickTool: 'Click a tool to see its log', pmToolLog: 'Call log', pmLogPartial: 'Showing the {n} most recent of {m} calls in this session', pmNoLog: 'No call of this tool is still in the recent log.', pmNeedRestart: 'The running Harness Map backend is an older version that keeps no per-tool log. Restart DeepSeek Harness to load it; the session is then rebuilt with logs.', pmOfPlugin: 'tool of', pmAvg: 'Avg time', pmStOk: 'done', pmStError: 'error', pmStOther: 'unknown', hvBack: 'Back', hvSharedTag: 'shared tool', hvWhere: 'Where it is loaded', hvUsedGroup: 'Called', hvIdleGroup: 'Not called yet', hvShowIdle: 'Show {n} plugins not called yet', hvStatInHarness: 'in harness', hvStatUsed: 'called', hvTagOwn: 'yours', hvTagDsh: 'DSH optional', hvMore: 'More', hvMine: 'Your harness', hvMineHow: 'DSH + {own} bundle(s) of yours + {dsh} optional DSH bundle(s) · default agent preset: {preset}', hvUsedNow: 'Used in this session', hvUsedNone: 'No tool calls in this session yet.', hvParts: 'Harness parts', hvBase: 'DSH base (shipped, not your choice)', hvOtherPresets: 'Other agent presets', hvAllDsh: 'All DSH plugins ({n}) →', hvAll: 'All DSH plugins', hvAllNote: 'Everything the DSH Host loads, not only your harness.', hvNoBundles: 'Bundle list unavailable (plugin management is off); showing agent presets only.', hvUsedOf: 'used', hvNotUsed: 'not used yet', hvLive: 'running in a session', hvSource: 'Source', hvOverrides: 'Changes {n} built-in row(s)', k_own: 'Your bundle', k_dsh: 'Optional DSH bundle', k_base: 'DSH base', k_preset: 'Agent preset', hvTotalHow: '{total} = {modules} distinct modules from {entries} Loader entries (repeated modules counted once) + {presetOnly} modules that only appear inside agent presets. Active = loaded and alive, not necessarily doing work now.', hvTotalHint: 'Non-group entries of the Host Loader', spUsed: 'plugins used', spNoneUsed: 'No plugin at this station has been called in this session yet.', spShowIdle: 'Show {count} more plugins not used yet', spHideIdle: 'Show only used plugins', spTitle: 'Plugins at {station}', spObserved: 'events observed', spNoCalls: 'no calls', spNone: 'No loaded plugin is linked to this station.', spUnattributed: '{count} retained tool calls here could not be linked to a loaded plugin.', spHint: 'Click a plugin for its full detail. Counts cover retained rows of this session at this station; status comes from the Host inventory.',
+        ph_active: 'Active', ph_pending: 'Pending', ph_loading: 'Loading', ph_failed: 'Failed', ph_unloading: 'Unloading', ph_none: 'Not mounted', ph_disabled: 'Disabled',
+        ly_local: 'Outside DSH', ly_agent: 'Agent loop', ly_llm: 'Model providers', ly_tools: 'Tools & capabilities', ly_session: 'Session & logs', ly_ui: 'Client UI', ly_api: 'Host API', ly_host: 'Host runtime', ly_experimental: 'Experimental', ly_core: 'Core services',
+        ly_local_d: '@local bundles and any module not shipped as @deepseek-ai', ly_agent_d: 'Agent, subagents, prompts, compaction, goals', ly_llm_d: 'LLM clients, retry, token meter', ly_tools_d: 'Tools the model can call, MCP, skills', ly_session_d: 'Session storage, projections, telemetry', ly_ui_d: 'Panels and widgets in this window', ly_api_d: 'Remote controllers for the client', ly_host_d: 'Host server, runners, inventory', ly_experimental_d: 'Opt-in experimental features', ly_core_d: 'Storage, sandbox, settings, utilities',
       },
       vi: {
         andMore: 'và {count} hoạt động khác', open: 'Mở Harness Map', title: 'Work map', intro: 'Nhìn luồng làm việc, không phải đọc log.', motion: 'Chuyển động', live: 'Theo dõi trực tiếp',  all: 'Tất cả',
@@ -794,6 +820,10 @@ function patchSvg(container, markup) {
         edgeHint: 'Mũi tên thể hiện dispatch, kết quả và thứ tự sự kiện đã ghi nhận; không suy đoán phụ thuộc ẩn.',
         privacy: 'Có thể hiện tên file; không đưa nội dung, đường dẫn đầy đủ, lệnh hay prompt vào bản đồ.',
         retry: 'Thử lại / gửi lại', noData: 'Chưa ghi nhận hoạt động ở trạm này.', failure: 'Không thể vẽ bản đồ. Hãy đóng tab rồi mở lại.', guide: 'Xem request, tool và đường đi workflow của phiên này.',
+        viewMap: 'Bản đồ', viewHarness: 'Harness', hvFrame: 'Khung harness', hvRefresh: 'Làm mới', hvLoading: 'Đang đọc danh sách plugin…', hvError: 'Không đọc được danh sách plugin từ Host.', hvRetry: 'Thử lại', hvUpdated: 'Ảnh chụp', hvPlugins: 'plugin', hvLoader: 'Mục Loader', hvPresets: 'Agent preset', hvDefault: 'mặc định', hvBroken: 'lỗi', hvFailedList: 'Plugin cần chú ý', hvSearch: 'Lọc plugin', hvEmpty: 'Không có plugin phù hợp.', hvModule: 'Module', hvLayer: 'Tầng', hvPhase: 'Trạng thái', hvEntries: 'Mục Loader', hvInPresets: 'Có trong preset', hvTools: 'Tool mà plugin đăng ký', hvUsage: 'Hoạt động trong phiên này', hvCalls: 'lượt gọi', hvErrors: 'lỗi', hvLast: 'gần nhất', hvShared: 'Có nhiều plugin đang nạp có thể đăng ký tool này; lượt gọi được tính cho từng plugin.', hvNoUsage: 'Chưa ghi nhận lượt gọi tool nào của plugin này trong phiên.', hvNoTools: 'Không có tool model đã biết. Plugin có thể cung cấp service, UI hoặc ngữ cảnh.', hvDiagnostic: 'Lỗi khởi động', hvConditional: 'có điều kiện', hvEnabled: 'bật', hvDisabledLabel: 'tắt', hvNotMounted: 'chưa nằm trong composition đang chạy', hvSnapshotHint: 'Ảnh chụp chỉ đọc từ pluginInventory/list. Không bật/tắt hay cài plugin.', hvRecent: 'Lượt gọi gần đây', viewStations: 'Trạm', pmFilter: 'Plugin', pmToolsOf: 'Tool của {name}', pmOther: 'Tool khác', pmHarness: 'Harness', pmThinking: 'model đang suy nghĩ…', pmIdle: 'đang chờ', pmAria: 'Bản đồ plugin: harness và các plugin nó đã dùng', pmMore: '+{n} plugin khác (xem tab Harness)', pmEmpty: 'Phiên này chưa gọi plugin nào', pmClose: 'Đóng', pmTools: 'Tool đã gọi', pmWork: 'Việc đã làm', pmOpenDetail: 'Xem đầy đủ thông tin plugin →', pmYou: 'Bạn', pmYouHint: 'Yêu cầu của bạn được gửi tới harness và model của nó', pmRequest: 'đang gửi yêu cầu…', pmModel: 'model', pmFileNow: 'đang xử lý', pmKindTool: 'tool', pmKindFile: 'file', pmKindSkill: 'skill', pmKindTarget: 'target', pmKindAgent: 'subagent', pmKindPlugin: 'plugin', pmGroup: '+{n} plugin', pmControlHint: 'Plugin điều khiển: thay đổi cấu hình harness (bật/tắt, cài/gỡ plugin) hoặc xem trạng thái runtime. Nó không gọi plugin khác.', pmReconfig: 'đã cấu hình lại', pmNameManager: 'Cấu hình plugin', pmNameMarket: 'Chợ plugin', pmNameInspect: 'Soi runtime', pmGroupHint: '{n} plugin khác được dùng sau trong phiên: bấm để xem', pmLogStatus: 'Trạng thái', pmLogAction: 'Việc đã làm', pmLogTarget: 'Đối tượng', pmLogStart: 'Bắt đầu', pmLogEnd: 'Kết thúc', pmLogDur: 'Thời gian chạy', pmLogWhere: 'Vị trí', pmLogOrder: 'lượt thứ {n}/{m} trong bước này', pmLogModel: 'Bước model', pmLogId: 'Mã lượt gọi', pmLogSame: 'Các lượt gọi khác cùng bước', pmLogAlone: 'Đây là lượt gọi tool duy nhất trong bước này.', pmLogPrivacy: 'Tham số và kết quả không được ghi lại: chỉ lưu tóm tắt việc làm và tên file.', pmPickTool: 'Bấm vào một tool để xem nhật ký của nó', pmToolLog: 'Nhật ký gọi', pmLogPartial: 'Hiện {n} lượt gần nhất trong {m} lượt gọi của phiên', pmNoLog: 'Không còn lượt gọi nào của tool này trong nhật ký gần đây.', pmNeedRestart: 'Phần chạy nền của Harness Map đang là bản cũ, chưa lưu nhật ký riêng cho từng tool. Hãy khởi động lại DeepSeek Harness để nạp bản mới; phiên sẽ được dựng lại kèm nhật ký.', pmOfPlugin: 'tool của', pmAvg: 'TB mỗi lượt', pmStOk: 'xong', pmStError: 'lỗi', pmStOther: 'không rõ', hvBack: 'Quay lại', hvSharedTag: 'tool dùng chung', hvWhere: 'Được nạp ở đâu', hvUsedGroup: 'Được gọi', hvIdleGroup: 'Chưa được gọi', hvShowIdle: 'Hiện {n} plugin chưa được gọi', hvStatInHarness: 'trong harness', hvStatUsed: 'được gọi', hvTagOwn: 'của bạn', hvTagDsh: 'DSH tùy chọn', hvMore: 'Khác', hvMine: 'Harness của bạn', hvMineHow: 'DSH + {own} bundle của bạn + {dsh} bundle DSH tùy chọn · agent preset mặc định: {preset}', hvUsedNow: 'Đang dùng trong phiên này', hvUsedNone: 'Phiên này chưa gọi tool nào.', hvParts: 'Thành phần harness', hvBase: 'Nền DSH (có sẵn, không phải bạn chọn)', hvOtherPresets: 'Agent preset khác', hvAllDsh: 'Xem tất cả plugin của DSH ({n}) →', hvAll: 'Tất cả plugin DSH', hvAllNote: 'Mọi thứ Host DSH nạp, không chỉ harness của bạn.', hvNoBundles: 'Không đọc được danh sách bundle (quản lý plugin đang tắt); chỉ hiện agent preset.', hvUsedOf: 'được gọi', hvNotUsed: 'chưa được gọi', hvLive: 'đang chạy trong phiên', hvSource: 'Nguồn', hvOverrides: 'Thay đổi {n} mục có sẵn', k_own: 'Bundle của bạn', k_dsh: 'Bundle DSH tùy chọn', k_base: 'Nền DSH', k_preset: 'Agent preset', hvTotalHow: '{total} = {modules} module khác nhau từ {entries} mục Loader (module lặp lại chỉ tính một lần) + {presetOnly} module chỉ có trong agent preset. Đã nạp = plugin đang active trong runtime, không có nghĩa là đang xử lý việc.', hvTotalHint: 'Các mục không phải nhóm trong Loader của Host', spUsed: 'plugin được dùng', spNoneUsed: 'Chưa có plugin nào ở trạm này được gọi trong phiên.', spShowIdle: 'Hiện thêm {count} plugin chưa được dùng', spHideIdle: 'Chỉ hiện plugin được dùng', spTitle: 'Plugin ở trạm {station}', spObserved: 'sự kiện đã ghi nhận', spNoCalls: 'chưa gọi', spNone: 'Không có plugin đang nạp nào gắn với trạm này.', spUnattributed: '{count} lượt gọi tool còn lưu ở trạm này không gắn được với plugin đang nạp.', spHint: 'Bấm vào plugin để xem đầy đủ chi tiết. Số lượt tính trên các dòng còn lưu của phiên tại trạm này; trạng thái lấy từ inventory của Host.',
+        ph_active: 'Đã nạp', ph_pending: 'Đang chờ', ph_loading: 'Đang nạp', ph_failed: 'Lỗi', ph_unloading: 'Đang gỡ', ph_none: 'Chưa mount', ph_disabled: 'Đã tắt',
+        ly_local: 'Ngoài bộ DSH', ly_agent: 'Vòng lặp agent', ly_llm: 'Nhà cung cấp model', ly_tools: 'Tool & năng lực', ly_session: 'Phiên & log', ly_ui: 'Giao diện client', ly_api: 'API của Host', ly_host: 'Runtime Host', ly_experimental: 'Thử nghiệm', ly_core: 'Dịch vụ lõi',
+        ly_local_d: 'Bundle @local và mọi module không thuộc @deepseek-ai', ly_agent_d: 'Agent, subagent, prompt, compaction, goal', ly_llm_d: 'LLM client, retry, đếm token', ly_tools_d: 'Tool model gọi được, MCP, skill', ly_session_d: 'Lưu phiên, projection, telemetry', ly_ui_d: 'Panel và widget trong cửa sổ', ly_api_d: 'Controller Remote cho client', ly_host_d: 'Server Host, runner, inventory', ly_experimental_d: 'Tính năng thử nghiệm tùy chọn', ly_core_d: 'Lưu trữ, sandbox, settings, tiện ích',
       },
     };
   const lot=createLotRenderer();
@@ -834,11 +864,881 @@ function patchSvg(container, markup) {
         expanded===entry.id&&h('div',{className:'hm-log-detail',id:`hm-detail-${entry.id}`},h('div',null,label),row.times>1&&h('ul',{className:'hm-fold-details'},foldedDetails(entries,row).map(item=>h('li',{key:item.id},`${item.label} · ${feedTime({entry:item,tookMs:item.endedAt===undefined?0:item.endedAt-item.startedAt},t('running'))}`))),h('div',{className:'hm-log-meta'},`${entry.operation}${entry.detail?' · '+entry.detail:''} · ${t('turn')} ${entry.turn??'—'} · ${t('step')} ${entry.step??'—'} · ${t(statusKey[entry.status])}`)));
     }));
   }
+  // Harness inventory view model: harness frame -> plugin layers -> one plugin.
+// Input is DSH's read-only pluginInventory/list snapshot plus the reduced harnessMap rows.
+// Nothing here mutates plugins; tool ownership comes from an explicit table verified against
+// DSH 0.2.2-rc.5 package sources, never from command text or guesses.
+
+const LAYERS = ['local', 'agent', 'llm', 'tools', 'session', 'ui', 'api', 'host', 'experimental', 'core'];
+
+function layerOf(moduleName) {
+  const name = typeof moduleName === 'string' ? moduleName : '';
+  if (!name.startsWith('@deepseek-ai/')) return 'local';
+  const short = name.slice('@deepseek-ai/'.length);
+  if (/^dsh-experimental-/.test(short)) return 'experimental';
+  if (/^dsh-client-/.test(short)) return 'ui';
+  if (/^dsh-(?:tool-|tools$|mcp-|skill|web(?:-|$)|bash|pwsh|terminal|fs(?:-|$)|shell|subprocess|computer-use|cua|office-kit)/.test(short)) return 'tools';
+  if (/^dsh-(?:llm|token-meter|deepseek-llm)/.test(short)) return 'llm';
+  if (/^dsh-(?:agent|subagent|compaction|system-prompt|goal|plan-mode|workflow|persona|schedule|repeat-tool|time-context|tmux-context|harness-dev-context)/.test(short)) return 'agent';
+  if (/^dsh-session/.test(short)) return 'session';
+  if (/^dsh-api-/.test(short)) return 'api';
+  if (/^dsh-host-|^dsh-cordis-|^dsh-desktop-|^dsh-hmr$/.test(short)) return 'host';
+  return 'core';
+}
+
+function shortName(moduleName) {
+  const name = typeof moduleName === 'string' ? moduleName : '';
+  const unscoped = name.startsWith('@') && name.includes('/') ? name.slice(name.indexOf('/') + 1) : name;
+  return unscoped.replace(/^cordis:/, '').replace(/^cordis-plugin-/, '').replace(/^dsh-(?:host-|client-)?/, '') || name;
+}
+
+// Tool name -> packages that register it (DSH 0.2.2-rc.5). Several candidates mean the profile picks one;
+// the inventory then tells which candidate is actually loaded.
+const D = name => `@deepseek-ai/${name}`;
+const TOOL_OWNERS = {
+  read: [D('dsh-tool-fs')], read_image: [D('dsh-tool-fs')], write: [D('dsh-tool-fs')], edit: [D('dsh-tool-fs')], apply_patch: [D('dsh-tool-fs')],
+  glob: [D('dsh-tool-fs-search')], grep: [D('dsh-tool-fs-search')],
+  bash: [D('dsh-tool-bash'), D('dsh-tool-bash-persistent')], pwsh: [D('dsh-tool-pwsh'), D('dsh-tool-pwsh-persistent')],
+  terminal_open: [D('dsh-tool-terminal')], terminal_read: [D('dsh-tool-terminal')], terminal_signal: [D('dsh-tool-terminal')], terminal_close: [D('dsh-tool-terminal')], terminal_list: [D('dsh-tool-terminal')],
+  web_fetch: [D('dsh-tool-web')], web_search: [D('dsh-tool-web')],
+  subagent: [D('dsh-tool-subagent')], subagent_fork: [D('dsh-tool-subagent')], subagent_codex: [D('dsh-tool-subagent')], subagent_claude_code: [D('dsh-tool-subagent')], list_subagent_models: [D('dsh-tool-subagent')],
+  list_agents: [D('dsh-tool-subagent-control')], send_message: [D('dsh-tool-subagent-control')], wait_agent: [D('dsh-tool-subagent-control')],
+  workflow: [D('dsh-tool-workflow')], job_list: [D('dsh-tool-jobs')], job_output: [D('dsh-tool-jobs')], job_kill: [D('dsh-tool-jobs')],
+  skill: [D('dsh-tool-skill')], ask_user_question: [D('dsh-tool-ask-user')], todo_write: [D('dsh-tool-todo')], present: [D('dsh-tool-present')],
+  plugin_manager: [D('dsh-plugin-manager')], plugin_market: [D('dsh-plugin-market')],
+  cordis_inspect_list: [D('dsh-tool-cordis')], cordis_inspect_query: [D('dsh-tool-cordis')],
+  create_goal: [D('dsh-tool-goal')], get_goal: [D('dsh-tool-goal')], update_goal: [D('dsh-tool-goal')],
+  schedule_create: [D('dsh-tool-schedule')], schedule_edit: [D('dsh-tool-schedule')], schedule_list: [D('dsh-tool-schedule')], schedule_view: [D('dsh-tool-schedule')],
+  create_worktree: [D('dsh-experimental-tool-worktree')], working_directory: [D('dsh-tool-working-directory')],
+  load_workspace_dependencies: [D('dsh-tool-workspace-dependencies')],
+};
+const MCP_OWNERS = [D('dsh-mcp-client'), D('dsh-mcp-manager')];
+
+function toolOwners(tool) {
+  if (typeof tool !== 'string') return [];
+  if (Object.hasOwn(TOOL_OWNERS, tool)) return TOOL_OWNERS[tool];
+  return tool === 'mcp__*' ? MCP_OWNERS : [];
+}
+
+const PHASES = ['active', 'pending', 'loading', 'failed', 'unloading', 'none'];
+const phaseOf = entry => entry.enabled === false ? 'disabled' : entry.fiberPhase ?? 'none';
+
+function emptyCounts() { return Object.fromEntries([...PHASES, 'disabled', 'total'].map(key => [key, 0])); }
+
+// Plugin key: the module name; Loader rows and preset rows of one module merge into one plugin.
+function harnessModel(snapshot, rows = [], toolTotals = null) {
+  const entries = Array.isArray(snapshot?.entries) ? snapshot.entries : [];
+  const presets = Array.isArray(snapshot?.agentPresets) ? snapshot.agentPresets : [];
+  const plugins = new Map();
+  const add = (row, source, preset) => {
+    if (!row || typeof row.moduleName !== 'string') return;
+    const key = row.moduleName;
+    let plugin = plugins.get(key);
+    if (!plugin) {
+      plugin = { key, moduleName: row.moduleName, title: row.meta?.title, description: row.meta?.description, layer: layerOf(row.moduleName), loader: [], presets: [], tools: [], usage: null };
+      plugins.set(key, plugin);
+    }
+    if (plugin.title === undefined && row.meta?.title !== undefined) plugin.title = row.meta.title;
+    if (plugin.description === undefined && row.meta?.description !== undefined) plugin.description = row.meta.description;
+    if (source === 'loader') plugin.loader.push({ entryId: row.entryId, enabled: row.enabled !== false, fiberPhase: row.fiberPhase ?? null, diagnostic: typeof row.diagnostic === 'string' ? row.diagnostic : null });
+    else plugin.presets.push({ id: preset.id, name: preset.name ?? preset.id, isDefault: preset.isDefault === true, entryId: row.entryId ?? null, enabled: row.enabled, condition: row.condition ?? null, fiberPhase: row.fiberPhase ?? null });
+  };
+  for (const entry of entries) add(entry, 'loader');
+  for (const preset of presets) for (const row of Array.isArray(preset?.rows) ? preset.rows : []) add(row, 'preset', preset);
+
+  // Effective phase: worst live state across Loader rows and live preset rows.
+  for (const plugin of plugins.values()) {
+    const states = [...plugin.loader.map(item => item.enabled ? item.fiberPhase ?? 'none' : 'disabled'), ...plugin.presets.map(item => item.enabled === false ? 'disabled' : item.fiberPhase ?? 'none')];
+    plugin.phase = ['failed', 'loading', 'pending', 'unloading', 'active', 'none', 'disabled'].find(state => states.includes(state)) ?? 'none';
+    plugin.diagnostic = plugin.loader.find(item => item.diagnostic)?.diagnostic ?? null;
+  }
+
+  // Tool usage. Calls and errors come from the whole-session per-tool counters (`toolTotals`) when given;
+  // running calls, last call and recent calls come from the retained rows. Without totals, rows are counted.
+  const ownersOf = tool => {
+    const candidates = toolOwners(tool).filter(name => plugins.has(name));
+    const live = candidates.filter(name => ['active', 'loading', 'pending'].includes(plugins.get(name).phase));
+    return live.length ? live : candidates;
+  };
+  const usage = new Map();
+  const entry = name => usage.get(name) ?? usage.set(name, { calls: 0, running: 0, errors: 0, last: null, tools: new Set(), recent: [], shared: false }).get(name);
+  const counted = toolTotals !== null && typeof toolTotals === 'object';
+  if (counted) for (const [tool, total] of Object.entries(toolTotals)) {
+    if (!total || !(total.calls > 0)) continue;
+    const owners = ownersOf(tool);
+    for (const name of owners) { const item = entry(name); item.calls += total.calls; item.errors += total.errors ?? 0; item.tools.add(tool); if (owners.length > 1) item.shared = true; }
+  }
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (row?.kind !== 'tool' || typeof row.tool !== 'string') continue;
+    const owners = ownersOf(row.tool);
+    for (const name of owners) {
+      const item = entry(name);
+      if (!counted) { item.calls++; if (row.status === 'error') item.errors++; }
+      if (row.status === 'running') item.running++;
+      if (item.last === null || row.start > item.last) item.last = row.start;
+      item.tools.add(row.tool); if (owners.length > 1) item.shared = true;
+      item.recent.push(row);
+    }
+  }
+  for (const [name, item] of usage) {
+    const plugin = plugins.get(name);
+    plugin.usage = { calls: Math.max(item.calls, item.recent.length), running: item.running, errors: item.errors, last: item.last, shared: item.shared, tools: [...item.tools].sort(), recent: item.recent.slice(-8).reverse() };
+  }
+  for (const plugin of plugins.values()) plugin.tools = Object.keys(TOOL_OWNERS).filter(tool => TOOL_OWNERS[tool].includes(plugin.moduleName));
+  for (const name of MCP_OWNERS) if (plugins.has(name)) plugins.get(name).tools = ['mcp__*'];
+
+  const list = [...plugins.values()];
+  const layers = LAYERS.map(id => {
+    const items = list.filter(plugin => plugin.layer === id);
+    const counts = emptyCounts();
+    for (const plugin of items) { counts.total++; counts[plugin.phase] = (counts[plugin.phase] ?? 0) + 1; }
+    return { id, plugins: items, counts, running: items.reduce((sum, plugin) => sum + (plugin.usage?.running ?? 0), 0), calls: items.reduce((sum, plugin) => sum + (plugin.usage?.calls ?? 0), 0) };
+  }).filter(layer => layer.plugins.length > 0);
+  const totals = emptyCounts();
+  for (const plugin of list) { totals.total++; totals[plugin.phase] = (totals[plugin.phase] ?? 0) + 1; }
+  return {
+    layers, plugins: list, totals,
+    presets: presets.map(preset => ({ id: preset.id, name: preset.name ?? preset.id, isDefault: preset.isDefault === true, broken: preset.broken ?? null, size: Array.isArray(preset.rows) ? preset.rows.length : 0 })),
+    managementAvailable: snapshot?.managementAvailable === true,
+    loaderEntries: entries.length,
+    // How the plugin total is built: unique Loader modules, plus modules that appear only in preset compositions.
+    loaderModules: new Set(entries.map(entry => entry.moduleName)).size,
+    presetOnly: list.filter(plugin => plugin.loader.length === 0).length,
+  };
+}
+
+// Station -> packages that implement it, for plugins that serve a station without a model tool call
+// (LLM clients, compaction, context providers). Matched on the unscoped package name; client UI is excluded.
+const STATION_PACKAGES = {
+  you: [/^dsh-tool-(?:ask-user|todo|goal|schedule|present)$/, /^dsh-(?:user-questions|goal(?:-|$)|schedule$)/],
+  model: [/^dsh-llm(?:-|$)/, /^dsh-agent-loop$/, /^dsh-agent-default-model$/, /^dsh-token-meter$/, /^dsh-deepseek-llm/],
+  memory: [/^dsh-compaction(?:-|$)/, /^dsh-session-checkpoint-policy$/, /^dsh-command-compact$/],
+  files: [/^dsh-tool-(?:fs|fs-search|working-directory|str-replace-editor)$/, /^dsh-fs(?:-|$)/, /tool-worktree$/],
+  shell: [/^dsh-tool-(?:bash|bash-persistent|pwsh|pwsh-persistent|terminal)$/, /^dsh-(?:bash|pwsh|terminal|shell|subprocess)(?:-|$)/],
+  network: [/^dsh-tool-web$/, /^dsh-web-(?:fetch|search)/, /^dsh-mcp-/, /^dsh-plugin-market$/, /^dsh-http-proxy$/],
+  browser: [/^dsh-(?:computer-use|cua)(?:-|$)/],
+  agents: [/^dsh-tool-(?:subagent|subagent-control|workflow|jobs|agent-team)$/, /^dsh-(?:subagent|workflow|jobs|agent-team)(?:-|$)/],
+  skills: [/^dsh-tool-skill$/, /^dsh-skill(?:-|$)/],
+  hooks: [/^dsh-(?:agent-instructions|system-prompt|time-context|tmux-context|harness-dev-context|persona|repeat-tool-reminder|tool-cordis)$/, /^dsh-plugin-manager$/],
+  other: [],
+};
+
+// Plugins behind one map station: owners of tool calls observed there, plus packages that implement the station.
+// Usage is scoped to the station's retained rows.
+function stationPlugins(snapshot, station, rows = [], totals = null) {
+  const scoped = (Array.isArray(rows) ? rows : []).filter(row => row?.station === station);
+  const scopedTotals = totals && typeof totals === 'object' ? Object.fromEntries(Object.entries(totals).filter(([, total]) => total?.station === station)) : null;
+  const model = harnessModel(snapshot, scoped, scopedTotals);
+  const patterns = STATION_PACKAGES[station] ?? [];
+  const rank = { failed: 0, loading: 1, pending: 1, unloading: 1, active: 2, none: 3, disabled: 4 };
+  const plugins = model.plugins
+    .filter(plugin => plugin.usage || (plugin.layer !== 'ui' && patterns.some(pattern => pattern.test(shortPackage(plugin.moduleName)))))
+    .sort((a, b) => (b.usage?.running ?? 0) - (a.usage?.running ?? 0) || (b.usage?.calls ?? 0) - (a.usage?.calls ?? 0) || rank[a.phase] - rank[b.phase] || a.moduleName.localeCompare(b.moduleName));
+  const status = { running: 0, success: 0, error: 0, cancelled: 0, unknown: 0 };
+  for (const row of scoped) if (Object.hasOwn(status, row.status)) status[row.status]++;
+  // Tool calls no loaded plugin could be linked to (unknown tool names, or owner not in the inventory).
+  const loaded = new Set(model.plugins.map(plugin => plugin.moduleName));
+  const unattributed = scoped.filter(row => row.kind === 'tool' && !toolOwners(row.tool).some(name => loaded.has(name))).length;
+  return { plugins, status, retained: scoped.length, unattributed };
+}
+function shortPackage(moduleName) { return moduleName.startsWith('@deepseek-ai/') ? moduleName.slice('@deepseek-ai/'.length) : moduleName; }
+
+// Map badges per station: only plugins that served a tool call in this session are drawn.
+// Up to `max` get a named badge with their call count; further used plugins fold into "+N".
+function mapPlugins(snapshot, rows = [], max = 2, totals = null) {
+  const out = {};
+  for (const station of Object.keys(STATION_PACKAGES)) {
+    const used = stationPlugins(snapshot, station, rows, totals).plugins.filter(plugin => plugin.usage?.calls > 0)
+      .sort((a, b) => b.usage.running - a.usage.running || b.usage.calls - a.usage.calls);
+    const chips = used.slice(0, max);
+    const labels = badgeLabels(chips.map(plugin => plugin.moduleName));
+    out[station] = {
+      chips: chips.map((plugin, index) => ({ key: plugin.key, moduleName: plugin.moduleName, abbr: labels[index], phase: plugin.phase, calls: plugin.usage.calls, running: plugin.usage.running, errors: plugin.usage.errors })),
+      more: used.length - chips.length,
+      total: used.length,
+    };
+  }
+  return out;
+}
+// Readable short names: drop the dsh-/tool-/experimental- prefixes, keep up to 8 characters,
+// and fall back to more of the name when two badges of one station would read the same.
+function badgeLabels(moduleNames) {
+  const base = moduleNames.map(name => shortName(name).replace(/^(?:tool|experimental|client-ui)-/, ''));
+  const short = base.map(name => name.split('-')[0].slice(0, 8));
+  return short.map((label, index) => short.indexOf(label) !== short.lastIndexOf(label) ? base[index].slice(0, 10) : label);
+}
+function badgeText(moduleName) { return badgeLabels([moduleName])[0]; }
+
+// ---- Personal harness: the user's profile composition, not every DSH plugin. ----
+// A harness = DSH + its plugin set (as harness-bench defines it): the bundles the profile selects, in order,
+// plus the agent presets that give sessions their model-facing plugins. `bundles` is pluginManager/listBundles.
+const BASE_BUNDLES = new Set(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-headless']);
+function bundleKind(bundle) {
+  if (BASE_BUNDLES.has(bundle?.name)) return 'base';
+  if (bundle?.official === true || /^@deepseek-ai\//.test(bundle?.name ?? '')) return 'dsh';
+  return 'own';
+}
+
+function personalHarness(snapshot, bundles, rows = [], toolTotals = null) {
+  const model = harnessModel(snapshot, rows, toolTotals);
+  const byModule = new Map(model.plugins.map(plugin => [plugin.moduleName, plugin]));
+  const byEntry = new Map();
+  for (const plugin of model.plugins) for (const item of plugin.loader) byEntry.set(item.entryId, plugin);
+  // `members` = [{plugin, phase}] where phase is the plugin's state inside this component (its Loader row or preset row).
+  const summarize = (component, members) => {
+    const phases = {};
+    for (const member of members) if (member.plugin && !(member.plugin.key in phases)) phases[member.plugin.key] = member.phase ?? member.plugin.phase;
+    const unique = [...new Map(members.filter(member => member.plugin).map(member => [member.plugin.key, member.plugin])).values()];
+    const counts = emptyCounts();
+    for (const plugin of unique) { counts.total++; counts[phases[plugin.key]] = (counts[phases[plugin.key]] ?? 0) + 1; }
+    const used = unique.filter(plugin => plugin.usage?.calls > 0);
+    return { ...component, plugins: unique, phases, counts, used: used.length, calls: used.reduce((sum, plugin) => sum + plugin.usage.calls, 0), running: unique.reduce((sum, plugin) => sum + (plugin.usage?.running ?? 0), 0), errors: used.reduce((sum, plugin) => sum + plugin.usage.errors, 0), failed: counts.failed };
+  };
+  const components = [];
+  const selected = (Array.isArray(bundles) ? bundles : []).filter(bundle => bundle?.enabled === true);
+  for (const bundle of selected) {
+    const plugins = (Array.isArray(bundle.rows) ? bundle.rows : []).map(row => {
+      const plugin = (row.entryId && byEntry.get(row.entryId)) ?? byModule.get(row.moduleName);
+      const entry = plugin?.loader.find(item => item.entryId === row.entryId);
+      return { plugin, phase: entry ? (entry.enabled ? entry.fiberPhase ?? 'none' : 'disabled') : row.entryId ? undefined : 'none' };
+    });
+    components.push(summarize({ id: 'bundle:' + bundle.name, kind: bundleKind(bundle), name: bundle.name, title: bundle.meta?.title, description: bundle.meta?.description ?? bundle.description, version: bundle.version ?? null, source: bundle.source ?? null, overrides: Array.isArray(bundle.overrides) ? bundle.overrides.length : 0, error: bundle.error?.message ?? null }, plugins));
+  }
+  for (const preset of Array.isArray(snapshot?.agentPresets) ? snapshot.agentPresets : []) {
+    const presetRows = Array.isArray(preset.rows) ? preset.rows : [];
+    const plugins = presetRows.map(row => ({ plugin: byModule.get(row.moduleName), phase: row.enabled === false ? 'disabled' : row.fiberPhase ?? 'none' }));
+    // A preset is live when some session composed it: its rows then carry root-fiber phases.
+    components.push(summarize({ id: 'preset:' + preset.id, kind: 'preset', name: preset.id, title: preset.name ?? preset.id, isDefault: preset.isDefault === true, live: presetRows.some(row => row.fiberPhase !== null && row.fiberPhase !== undefined), broken: preset.broken ?? null, overrides: 0 }, plugins));
+  }
+  const order = { own: 0, preset: 1, dsh: 2, base: 3 };
+  components.sort((a, b) => order[a.kind] - order[b.kind] || (a.kind === 'preset' ? (b.isDefault - a.isDefault) || (b.live - a.live) : 0));
+  const memberOf = new Map();
+  for (const component of components) for (const plugin of component.plugins) memberOf.set(plugin.key, [...(memberOf.get(plugin.key) ?? []), component.id]);
+  const used = model.plugins.filter(plugin => plugin.usage?.calls > 0).sort((a, b) => b.usage.running - a.usage.running || b.usage.calls - a.usage.calls);
+  return {
+    components, memberOf, used,
+    plugins: model.plugins,
+    bundlesKnown: Array.isArray(bundles),
+    counts: Object.fromEntries(['own', 'preset', 'dsh', 'base'].map(kind => [kind, components.filter(component => component.kind === kind).length])),
+    defaultPreset: components.find(component => component.kind === 'preset' && component.isDefault)?.name ?? null,
+  };
+}
+
+// ---- Plugin map: the harness at the centre, the plugins this session used around it, their tools on demand. ----
+// Works without the inventory too: tool owners then come from the static TOOL_OWNERS table.
+const GROUP_KEY = '+more';
+// Tools that configure or inspect the harness itself rather than do the task: they turn plugins on and off, install
+// them, or read the runtime. Their plugins are drawn as control plugins, so they are not read as calling other plugins.
+const CONTROL_TOOLS = new Set(['plugin_manager', 'plugin_market', 'cordis_inspect_list', 'cordis_inspect_query']);
+// plugin_manager actions that change which plugins the harness runs.
+// Role names for control plugins: their package names ("plugin manager") read as if they ran the other plugins.
+const CONTROL_NAMES = { [D('dsh-plugin-manager')]: 'pmNameManager', [D('dsh-plugin-market')]: 'pmNameMarket', [D('dsh-tool-cordis')]: 'pmNameInspect' };
+const RECONFIG_ACTIONS = new Set(['Change plugin activation', 'Change bundle activation', 'Install plugin bundle', 'Remove plugin bundle']);
+function pluginGraph(snapshot, rows = [], toolTotals = null, max = 6) {
+  const model = snapshot ? harnessModel(snapshot, [], null) : null;
+  const known = model ? new Map(model.plugins.map(plugin => [plugin.moduleName, plugin])) : null;
+  const ownerOf = tool => {
+    if (tool === null || tool === undefined) return 'other';
+    const candidates = toolOwners(tool);
+    if (!candidates.length) return 'other';
+    if (!known) return candidates[0];
+    const present = candidates.filter(name => known.has(name));
+    const live = present.filter(name => ['active', 'loading', 'pending'].includes(known.get(name).phase));
+    return live[0] ?? present[0] ?? candidates[0];
+  };
+  const tools = new Map();
+  const toolEntry = tool => tools.get(tool) ?? tools.set(tool, { tool, station: null, calls: 0, running: 0, errors: 0, last: null, first: Infinity, recent: [] }).get(tool);
+  const counted = toolTotals !== null && typeof toolTotals === 'object';
+  if (counted) for (const [tool, total] of Object.entries(toolTotals)) if (total?.calls > 0) { const item = toolEntry(tool); item.calls = total.calls; item.errors = total.errors ?? 0; item.station = total.station ?? null; if (Number.isFinite(total.first)) item.first = total.first; }
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (row?.kind !== 'tool') continue;
+    const key = row.tool ?? null;
+    const item = toolEntry(key);
+    item.station ??= row.station ?? null;
+    if (!counted || key === null) { item.calls++; if (row.status === 'error') item.errors++; }
+    if (row.status === 'running') item.running++;
+    if (item.last === null || row.start > item.last) item.last = row.start;
+    item.recent.push(row);
+    if (Number.isFinite(row.seq)) item.first = Math.min(item.first, row.seq);
+  }
+  const nodes = new Map();
+  for (const item of tools.values()) {
+    if (!(item.calls > 0) && !(item.running > 0)) continue;
+    item.calls = Math.max(item.calls, item.recent.length);
+    item.recent = item.recent.slice(-8).reverse();
+    const owner = ownerOf(item.tool);
+    // The map shows plugins only: calls whose plugin cannot be named are left to the feed.
+    if (owner === 'other') continue;
+    const plugin = known?.get(owner);
+    const node = nodes.get(owner) ?? nodes.set(owner, { key: owner, moduleName: owner === 'other' ? null : owner, title: plugin?.title, phase: plugin?.phase ?? (owner === 'other' ? 'none' : 'active'), layer: owner === 'other' ? 'core' : layerOf(owner), calls: 0, running: 0, errors: 0, last: null, tools: [], recent: [] }).get(owner);
+    node.calls += item.calls; node.running += item.running; node.errors += item.errors;
+    if (item.last !== null && (node.last === null || item.last > node.last)) node.last = item.last;
+    node.first = Math.min(node.first ?? Infinity, item.first);
+    node.tools.push(item); node.recent.push(...item.recent);
+  }
+  const list = [...nodes.values()];
+  const logs = counted ? toolTotals : {};
+  for (const node of list) {
+    for (const item of node.tools) {
+      // What this tool worked on: files (basenames) and skills (allowlisted names), newest or running first, from its
+      // session log and retained rows. Other tools record no target, so they show as the tool alone.
+      const files = new Map();
+      const seen = new Set();
+      for (const call of [...(logs[item.tool]?.log ?? []), ...item.recent]) {
+        if (!call?.detail || seen.has(call.id)) continue;
+        seen.add(call.id);
+        const file = files.get(call.detail) ?? files.set(call.detail, { name: call.detail, calls: 0, running: 0, errors: 0, last: 0 }).get(call.detail);
+        file.calls++; if (call.status === 'running') file.running++; if (call.status === 'error') file.errors++;
+        file.last = Math.max(file.last, call.start ?? 0);
+      }
+      item.files = [...files.values()].sort((a, b) => b.running - a.running || b.last - a.last);
+      item.kind = item.station === 'agents' ? 'agent' : 'tool';
+      item.targetKind = item.station === 'files' ? 'file' : item.station === 'skills' ? 'skill' : 'target';
+    }
+    const live = node.recent.find(row => row.status === 'running');
+    node.now = live ? `${live.tool ?? ''}${live.detail && live.station !== 'files' ? ' · ' + live.detail : ''}` : null;
+    node.tools.sort((a, b) => b.running - a.running || b.calls - a.calls);
+    // The plugin wears the icon of the station its busiest tool belongs to.
+    node.station = [...node.tools].sort((a, b) => b.calls - a.calls)[0]?.station ?? 'hooks';
+    for (const item of node.tools) if (CONTROL_TOOLS.has(item.tool)) item.station = 'control';
+    node.control = node.tools.length > 0 && node.tools.every(item => CONTROL_TOOLS.has(item.tool));
+    if (node.control) node.station = 'control';
+    node.recent.sort((a, b) => (b.seq ?? 0) - (a.seq ?? 0));
+    node.recent = node.recent.slice(0, 8);
+  }
+  // Places are stable for the whole session: plugins keep the order they were first used in; a new one joins the end.
+  list.sort((a, b) => a.first - b.first || String(a.key).localeCompare(String(b.key)));
+  const labels = badgeLabels(list.map(node => node.moduleName ?? 'other'));
+  list.forEach((node, index) => { node.label = node.key === 'other' ? null : labels[index]; });
+  // Past `max` plugins, the last place becomes a group: the later plugins fold into it and fan out when it is opened.
+  let shown = list;
+  if (list.length > max) {
+    const members = list.slice(max - 1);
+    const sum = field => members.reduce((total, node) => total + node[field], 0);
+    shown = [...list.slice(0, max - 1), { key: GROUP_KEY, group: true, members, moduleName: null, title: null, label: null, phase: 'active', layer: 'core',
+      calls: sum('calls'), running: sum('running'), errors: sum('errors'), last: Math.max(0, ...members.map(node => node.last ?? 0)) || null,
+      tools: [], recent: [], station: 'hooks', now: members.find(node => node.now)?.now ?? null, first: members[0].first }];
+  }
+  return { nodes: shown, all: list, more: list.length - Math.min(list.length, max - (list.length > max ? 1 : 0)), total: list.length, calls: list.reduce((sum, node) => sum + node.calls, 0), running: list.reduce((sum, node) => sum + node.running, 0) };
+}
+
+// Geometry for the plugin map, a tree read top-down: the user's request comes in at the top, the harness (with its model)
+// takes it, and the plugins it used fan out below it on an arc. The selected plugin's tools, files and subagents branch
+// out beside it, on its outer side. The view box is fixed (GRAPH.view): it already holds the widest branch, so selecting
+// a plugin never rescales the map, and plugins keep their places.
+const GRAPH = { size: 480, cx: 240, cy: 204, ring: 140, node: 21, core: 44, user: { x: 240, y: 40, r: 18 },
+  arc: 0.6, maxItems: 6, maxTools: 4, maxFiles: 2, pill: 22, gap: 4, toolR: 11, fileR: 9, nameChars: 14,
+  view: { x: -82, y: 0, w: 644, h: 540 } };
+function toolLabel(tool) { const name = tool.tool === null || tool.tool === undefined ? '?' : tool.tool === 'mcp__*' ? 'mcp' : tool.tool; return name.length > GRAPH.nameChars ? name.slice(0, GRAPH.nameChars - 1) + '…' : name; }
+const clip = name => name.length > GRAPH.nameChars ? name.slice(0, GRAPH.nameChars - 1) + '…' : name;
+function itemLabel(entry) { return entry.target ? clip(entry.file.name) : toolLabel(entry.tool); }
+// Text width of an item's name (10px monospace) or count line (9px), whichever is wider.
+function textWidth(entry) { const calls = entry.target ? entry.file.calls : entry.tool.calls; return Math.max(itemLabel(entry).length * 6, (String(calls ?? 0).length + 9) * 5.2); }
+function toolTextWidth(tool) { return textWidth({ kind: 'tool', tool }); }
+function itemRadius(entry) { return entry.target ? GRAPH.fileR : GRAPH.toolR; }
+function pillWidth(tool) { return Math.round(GRAPH.toolR * 2 + 6 + toolTextWidth(tool)); }
+// Which children the selected plugin shows: its busiest tools (subagents included), a skill tool followed by its skills.
+function branchItems(node) {
+  if (node.group) {
+    // The group's branches are its plugins, each drawn like a tool: icon, name, calls.
+    const items = node.members.slice(0, GRAPH.maxItems).map(member => ({ kind: 'plugin', plugin: member, tool: { tool: member.label, station: member.station, calls: member.calls, running: member.running, errors: member.errors }, depth: 0 }));
+    return { items, hidden: Math.max(0, node.members.length - items.length) };
+  }
+  const items = [];
+  const tools = node.tools.slice(0, GRAPH.maxTools);
+  for (const tool of tools) {
+    if (items.length >= GRAPH.maxItems) break;
+    items.push({ kind: tool.kind ?? (tool.station === 'agents' ? 'agent' : 'tool'), tool, depth: 0 });
+    // Files a tool touched stay in its log, not on the map; skills it ran branch off it.
+    for (const file of tool.targetKind === 'skill' ? (tool.files ?? []).slice(0, GRAPH.maxFiles) : []) {
+      if (items.length >= GRAPH.maxItems) break;
+      items.push({ kind: tool.targetKind ?? 'file', tool, file, depth: 1, target: true });
+    }
+  }
+  const toolsShown = new Set(items.map(item => item.tool)).size;
+  return { items, hidden: Math.max(0, node.tools.length - toolsShown) };
+}
+function graphLayout(nodes, selected = null) {
+  const count = Math.max(1, nodes.length);
+  const ring = count <= 3 ? GRAPH.ring - 15 : GRAPH.ring;
+  // The arc leaves the top open for the request coming from the user.
+  const from = -GRAPH.arc, span = Math.PI + 2 * GRAPH.arc;
+  const placed = nodes.map((node, index) => {
+    const angle = from + (index + 0.5) * span / count;
+    return { node, angle, x: GRAPH.cx + ring * Math.cos(angle), y: GRAPH.cy + ring * Math.sin(angle) };
+  });
+  const focus = placed.find(item => item.node.key === selected) ?? placed.find(item => item.node.group && item.node.members.some(member => member.key === selected)) ?? null;
+  let tools = [], wires = [], hidden = 0;
+  const f = value => value.toFixed(1);
+  if (focus) {
+    const R = GRAPH.node, branch = branchItems(focus.node);
+    hidden = branch.hidden;
+    const list = branch.items;
+    const c = Math.cos(focus.angle), sn = Math.sin(focus.angle);
+    const make = (entry, cx, y, dir, side) => {
+      const r = itemRadius(entry), text = textWidth(entry);
+      const beside = side === 'right' || side === 'left';
+      const width = beside ? r * 2 + 6 + text : Math.max(2 * r, text);
+      const left = side === 'right' ? cx - r : side === 'left' ? cx + r - width : cx - width / 2;
+      return { ...entry, label: itemLabel(entry), cx, y, r, dir, side, width, left, top: y - r, bottom: beside ? y + r : y + r + 26 };
+    };
+    if (Math.abs(c) > 0.35) {
+      // Side plugin: a column on its outer side, bowing outward; files sit one step further out, under their tool.
+      const dir = c > 0 ? 1 : -1, step = GRAPH.pill + GRAPH.gap, span = list.length * step - GRAPH.gap;
+      const top = Math.abs(sn) < 0.35 ? focus.y - span / 2 : sn < 0 ? focus.y + 10 - span : focus.y - 2;
+      const mid = (list.length - 1) / 2, bulge = list.length > 2 ? 10 : 0, base = focus.x + dir * (R + 18);
+      tools = list.map((entry, index) => {
+        const along = mid > 0 ? (index - mid) / mid : 0;
+        const cx = base + dir * (GRAPH.toolR + bulge * (1 - along * along) + (entry.depth ? 18 : 0));
+        return make(entry, cx, top + index * step + GRAPH.pill / 2, dir, dir > 0 ? 'right' : 'left');
+      });
+    } else {
+      // Plugin at the bottom of the arc: rows of three under its own label, names under each item.
+      const perRow = 3, lines = [];
+      for (let i = 0; i < list.length; i += perRow) lines.push(list.slice(i, i + perRow));
+      lines.forEach((line, row) => {
+        const slot = line.map(entry => Math.max(2 * itemRadius(entry), textWidth(entry)) + 10);
+        const total = slot.reduce((sum, width) => sum + width, 0);
+        let x = focus.x - total / 2;
+        const y = focus.y + R + 48 + row * 52;
+        line.forEach((entry, index) => { tools.push(make(entry, x + slot[index] / 2, y, 0, 'below')); x += slot[index]; });
+      });
+    }
+    // Wires: a tool (or subagent) branches from the plugin's rim; a file branches from the tool that touched it.
+    for (const item of tools) {
+      const parent = item.depth ? tools.find(other => other.depth === 0 && other.tool === item.tool) : null;
+      const running = item.target ? item.file.running > 0 : item.tool.running > 0;
+      const key = item.plugin ? `plugin:${item.plugin.key}` : item.target ? `${item.tool.tool}/${item.file.name}` : item.tool.tool;
+      if (parent) {
+        const sx = parent.cx, sy = parent.y + parent.r;
+        const ex = item.side === 'below' ? item.cx : item.cx - item.dir * item.r, ey = item.side === 'below' ? item.y - item.r : item.y;
+        wires.push({ d: `M${f(sx)},${f(sy)} C${f(sx)},${f(ey)} ${f(sx)},${f(ey)} ${f(ex)},${f(ey)}`, running, tool: key, file: true });
+        continue;
+      }
+      if (item.side === 'below') {
+        // From the plugin's lower sides, round its label, down to the item.
+        const lean = item.cx >= focus.x ? 1 : -1, a = 1.15;
+        const sx = focus.x + lean * R * Math.sin(a), sy = focus.y + R * Math.cos(a), ex = item.cx, ey = item.y - item.r;
+        wires.push({ d: `M${f(sx)},${f(sy)} C${f(sx + lean * 22)},${f(sy + 14)} ${f(ex)},${f(ey - 26)} ${f(ex)},${f(ey)}`, running, tool: key });
+        continue;
+      }
+      const dir = item.dir;
+      const angle = Math.max(-0.7, Math.min(0.7, Math.atan2(item.y - focus.y, (item.cx - focus.x) * dir)));
+      const sx = focus.x + dir * R * Math.cos(angle), sy = focus.y + R * Math.sin(angle), ex = item.cx - dir * item.r, ey = item.y;
+      const pull = Math.max(12, Math.abs(ex - sx) * 0.55);
+      wires.push({ d: `M${f(sx)},${f(sy)} C${f(sx + dir * pull)},${f(sy + Math.sin(angle) * pull * 0.4)} ${f(ex - dir * pull)},${f(ey)} ${f(ex)},${f(ey)}`, running, tool: key });
+    }
+  }
+  return { placed, focus, tools, wires, hidden, viewBox: GRAPH.view };
+}
+
+  const harnessCss=`.hm-views{display:inline-flex;border:1px solid var(--dsw-alias-border-l1);border-radius:7px;overflow:hidden}.hm-views button{font:inherit;font-size:11px;border:0;background:transparent;color:var(--dsw-alias-label-secondary);padding:4px 10px;cursor:pointer}.hm-views button[aria-pressed=true]{background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary)}.hv{padding:10px 14px 18px;font-size:12px;line-height:1.45}.hv-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 10px;font-size:11px;color:var(--dsw-alias-label-secondary)}.hv-crumbs button{font:inherit;border:0;background:none;color:var(--dsw-alias-brand-primary,#4d6bfe);padding:0;cursor:pointer}.hv-crumbs [aria-current]{color:var(--dsw-alias-label-primary)}.hv-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.hv-stamp{font-size:10px;color:var(--dsw-alias-label-secondary)}.hv-frame{border:1px solid var(--dsw-alias-border-l1);border-radius:10px;padding:10px;background:var(--dsw-alias-bg-layer-1)}.hv-frame-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px;font:11px/18px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:1px;text-transform:uppercase}.hv-totals{display:flex;flex-wrap:wrap;gap:6px 12px;margin:0 0 10px;font-size:11px;color:var(--dsw-alias-label-secondary)}.hv-totals b{color:var(--dsw-alias-label-primary);font-weight:600}.hv-layers{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.hv-layer{font:inherit;text-align:left;color:inherit;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-base);padding:8px 9px;cursor:pointer;display:flex;flex-direction:column;gap:4px;min-width:0}.hv-layer:hover,.hv-layer:focus-visible{border-color:var(--dsw-alias-brand-primary,#4d6bfe);outline:none}.hv-layer[data-failed=true]{border-color:var(--dsw-alias-state-error-primary)}.hv-layer-name{display:flex;justify-content:space-between;gap:6px;font-weight:600}.hv-layer-desc{font-size:10.5px;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hv-meter{display:flex;height:4px;border-radius:2px;overflow:hidden;background:var(--dsw-alias-border-l1)}.hv-meter span{display:block;height:100%}.hv-live{color:var(--dsw-alias-brand-primary,#4d6bfe);font-size:10.5px}.hv-live::before{content:'● ';animation:hm-hv-blink 1.4s ease-in-out infinite}@keyframes hm-hv-blink{50%{opacity:.25}}@media (prefers-reduced-motion:reduce){.hv-live::before{animation:none}}.hv-section{margin-top:12px}.hv-section h3{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--dsw-alias-label-secondary);margin:0 0 6px;font-weight:500}.hv-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}.hv-item{font:inherit;color:inherit;width:100%;text-align:left;display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:8px;border:0;border-radius:6px;background:none;padding:5px 6px;cursor:pointer}.hv-item:hover,.hv-item:focus-visible{background:var(--dsw-alias-bg-layer-1);outline:none}.hv-dot{width:8px;height:8px;border-radius:50%;display:inline-block}.hv-dot[data-phase=active]{background:var(--dsw-alias-state-success-primary)}.hv-dot[data-phase=failed]{background:var(--dsw-alias-state-error-primary)}.hv-dot[data-phase=loading],.hv-dot[data-phase=pending],.hv-dot[data-phase=unloading]{background:var(--dsw-alias-brand-primary,#4d6bfe)}.hv-dot[data-phase=none]{border:1px solid var(--dsw-alias-label-secondary)}.hv-dot[data-phase=disabled]{background:var(--dsw-alias-border-l2)}.hv-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hv-name small{color:var(--dsw-alias-label-secondary);margin-left:6px;font:10.5px ui-monospace,SFMono-Regular,Menlo,monospace}.hv-tail{font-size:10.5px;color:var(--dsw-alias-label-secondary);white-space:nowrap}.hv-search{font:inherit;font-size:12px;width:100%;padding:6px 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;background:var(--dsw-alias-bg-base);color:inherit;margin-bottom:8px}.hv-kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:0}.hv-kv dt{color:var(--dsw-alias-label-secondary)}.hv-kv dd{margin:0;overflow-wrap:anywhere}.hv-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px}.hv-diag{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary);border-radius:6px;padding:6px 8px;margin:0;font:11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;max-height:180px;overflow:auto}.hv-chips{display:flex;flex-wrap:wrap;gap:4px}.hv-chip{font:10.5px ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid var(--dsw-alias-border-l1);border-radius:4px;padding:1px 5px}.hv-note{font-size:10.5px;color:var(--dsw-alias-label-secondary);margin:6px 0 0}.hv-calls li{display:grid;grid-template-columns:1.5ch minmax(0,1fr) auto;gap:6px;font:11px/20px ui-monospace,SFMono-Regular,Menlo,monospace}.hv-calls [data-status=error]{color:var(--dsw-alias-state-error-primary)}.hv-calls [data-status=running]{color:var(--dsw-alias-brand-primary,#4d6bfe)}.hv-station{border-top:1px solid var(--dsw-alias-border-l1);border-bottom:1px solid var(--dsw-alias-border-l1);margin:4px 0}.hv-station .hv-bar{margin-bottom:6px}.hv-station-title{font-size:11px;letter-spacing:1px;text-transform:uppercase;margin:0;font-weight:600}.hv-sp-item[data-open=true]{background:var(--dsw-alias-bg-layer-1);border-radius:8px}.hv-sp-item[data-open=true] .hv-sp-row{background:none}.hv-detail{padding:4px 10px 10px 24px}.hv-more{margin-top:6px}.hm-plugin-badges{position:absolute;inset:0;pointer-events:none}.hm-root .hm-plugin-badge{pointer-events:auto;position:absolute;height:15px;min-width:0;min-height:0;padding:0 5px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:600 8.5px/13px ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;cursor:pointer;z-index:2;box-shadow:0 0 0 2px var(--dsw-alias-bg-base);transition:filter .15s,border-color .15s}.hm-root .hm-plugin-badge:hover,.hm-root .hm-plugin-badge:focus-visible{border-color:#4d6bfe;filter:brightness(1.25);outline:none;z-index:3}.hm-plugin-badge[data-kind=plugin][data-phase=active]{border-color:var(--dsw-alias-state-success-primary)}.hm-plugin-badge[data-phase=failed]{border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary)}.hm-plugin-badge[data-kind=more]{color:var(--dsw-alias-label-secondary);font-weight:500}.hm-plugin-badge[data-running=true]{border-color:#4d6bfe;animation:hm-badge-pulse 1.4s ease-in-out infinite}@keyframes hm-badge-pulse{50%{box-shadow:0 0 0 2px var(--dsw-alias-bg-base),0 0 0 5px rgba(77,107,254,.35)}}@media (prefers-reduced-motion:reduce){.hm-plugin-badge[data-running=true]{animation:none}}.hv{padding:12px 14px 20px;font-size:12.5px}.hv-bar-left{display:flex;align-items:center;gap:6px;min-width:0}.hv-bar .hv-crumbs{margin:0}.hv-back{font:16px/1 inherit;width:24px;height:24px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);color:inherit;cursor:pointer;flex:none}.hv-back:hover{border-color:var(--dsw-alias-brand-primary,#4d6bfe)}.hv-hero{display:flex;gap:12px;align-items:flex-start;margin:2px 0 12px}.hv-hero-card{padding:12px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:linear-gradient(135deg,rgba(77,107,254,.10),transparent 70%),var(--dsw-alias-bg-layer-1)}.hv-hero-main{min-width:0;flex:1}.hv-hero-title{font-size:15px;font-weight:650;line-height:1.3;overflow-wrap:anywhere}.hv-sub{font-size:11px;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hv-desc{font-size:12px;color:var(--dsw-alias-label-secondary);margin:0 0 12px}.hv-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}.hv-tag{font-size:10.5px;padding:2px 7px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-secondary);white-space:nowrap}.hv-tag[data-kind=own]{color:hsl(280,70%,66%);border-color:hsla(280,70%,60%,.4)}.hv-tag[data-kind=preset]{color:#4d6bfe;border-color:rgba(77,107,254,.45)}.hv-pill{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;padding:1px 7px;border-radius:999px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-secondary);white-space:nowrap}.hv-pill[data-phase=active]{color:var(--dsw-alias-state-success-primary)}.hv-pill[data-phase=failed]{color:var(--dsw-alias-state-error-primary);background:rgba(240,68,56,.1)}.hv-avatar{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;border:1px solid;font:700 10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.5px}.hv-avatar[data-size=l]{width:44px;height:44px;border-radius:12px;font-size:14px}.hv-glyph{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--dsw-alias-bg-base);font-size:13px;color:var(--dsw-alias-label-secondary)}.hv-glyph[data-size=l]{width:44px;height:44px;border-radius:12px;font-size:20px}.hv-glyph[data-kind=own]{color:hsl(280,70%,66%);background:hsla(280,70%,55%,.14)}.hv-glyph[data-kind=preset]{color:#4d6bfe;background:rgba(77,107,254,.14)}.hv-glyph[data-kind=dsh]{color:hsl(165,60%,55%);background:hsla(165,60%,50%,.13)}.hv-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 12px}.hv-stat{border:1px solid var(--dsw-alias-border-l1);border-radius:10px;padding:8px 9px;background:var(--dsw-alias-bg-base);min-width:0}.hv-stat b{display:block;font-size:18px;font-weight:650;line-height:1.15;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hv-stat span{display:block;font-size:10.5px;color:var(--dsw-alias-label-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hv-stat[data-tone=live] b{color:#4d6bfe}.hv-stat[data-tone=error] b{color:var(--dsw-alias-state-error-primary)}.hv-section{margin-top:16px}.hv-section h3{display:flex;align-items:center;gap:6px;font-size:10.5px;letter-spacing:.8px;margin:0 0 6px}.hv-n{font-size:10px;line-height:16px;font-weight:600;letter-spacing:0;min-width:16px;padding:0 5px;border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);text-align:center}.hv-alert{padding:8px;border-radius:10px;border:1px solid rgba(240,68,56,.4);background:rgba(240,68,56,.06)}.hv-list{gap:4px}.hv-prow,.hv-comp{grid-template-columns:auto minmax(0,1fr) auto 10px;gap:10px;padding:7px 8px;border:1px solid transparent;border-radius:10px;background:var(--dsw-alias-bg-layer-1)}.hv-prow:hover,.hv-prow:focus-visible,.hv-comp:hover,.hv-comp:focus-visible{border-color:var(--dsw-alias-brand-primary,#4d6bfe);background:var(--dsw-alias-bg-layer-1)}.hv-comp[data-failed=true]{border-color:rgba(240,68,56,.45)}.hv-prow-main{display:flex;flex-direction:column;gap:2px;min-width:0}.hv-prow-main .hv-name{font-weight:600}.hv-prow-main .hv-meter{margin-top:4px}.hv-spark{position:relative;display:block;height:4px;margin-top:4px;border-radius:2px;background:var(--dsw-alias-border-l1);overflow:hidden}.hv-spark span{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--dsw-alias-state-success-primary)}.hv-spark span[data-running=true]{background:#4d6bfe}.hv-spark span[data-tone=error]{background:var(--dsw-alias-state-error-primary)}.hv-prow-side{display:flex;align-items:center;gap:8px}.hv-count{display:flex;flex-direction:column;align-items:flex-end;font-size:9.5px;line-height:1.1;color:var(--dsw-alias-label-secondary);white-space:nowrap}.hv-count b{font-size:14px;color:var(--dsw-alias-label-primary);font-variant-numeric:tabular-nums}.hv-count[data-running=true] b{color:#4d6bfe}.hv-count[data-tone=error] b{color:var(--dsw-alias-state-error-primary)}.hv-chev{color:var(--dsw-alias-label-secondary);font-size:15px}.hv-empty{margin:4px 0;padding:14px;border:1px dashed var(--dsw-alias-border-l1);border-radius:10px;text-align:center;color:var(--dsw-alias-label-secondary);font-size:11.5px}.hv-linkbtn{font:inherit;font-size:12px;border:0;background:none;padding:4px 0;color:var(--dsw-alias-brand-primary,#4d6bfe);cursor:pointer}.hv-linkbtn:hover{text-decoration:underline}.hv-chip-btn{cursor:pointer;background:var(--dsw-alias-bg-base);color:inherit;padding:3px 8px;border-radius:6px}.hv-chip-btn:hover{border-color:var(--dsw-alias-brand-primary,#4d6bfe)}.hv-where li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;background:var(--dsw-alias-bg-layer-1)}.hv-station .hv-detail{padding:8px 10px 10px}.hv-station .hv-detail .hv-avatar[data-size=l]{width:34px;height:34px;font-size:12px}.hv-station .hv-stat b{font-size:15px}@media (max-width:360px){.hv-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}.pm-wrap{padding:4px 10px 0}.pm-svg{display:block;width:100%;max-width:560px;margin:0 auto;height:auto;overflow:visible;font-family:inherit}.pm-orbit{fill:none;stroke:var(--dsw-alias-border-l1);stroke-dasharray:2 5}.pm-link{fill:none;stroke:var(--dsw-alias-border-l1);stroke-width:1.2;transition:opacity .2s}.pm-link[data-running=true]{stroke:#4d6bfe;stroke-width:1.6;stroke-dasharray:5 6;animation:pm-flow .9s linear infinite}.pm-link[data-dim=true]{opacity:.35}.pm-tool-link{stroke:var(--dsw-alias-border-l2)}@keyframes pm-flow{to{stroke-dashoffset:-22}}.pm-dot{fill:#7d93ff}.pm-rim{paint-order:stroke;stroke:var(--dsw-alias-bg-base);stroke-width:3.5px;stroke-linejoin:round}.pm-core-halo{fill:rgba(77,107,254,.05);stroke:none}.pm-core[data-thinking=true] .pm-core-halo{fill:rgba(77,107,254,.14);animation:pm-breathe 1.6s ease-in-out infinite;transform-origin:0 0}@keyframes pm-breathe{50%{transform:scale(1.07);opacity:.55}}.pm-core-track{fill:none;stroke:var(--dsw-alias-border-l1);stroke-width:3.5}.pm-core-ctx{fill:none;stroke:#4d6bfe;stroke-width:3.5;stroke-linecap:round}.pm-core-body{fill:var(--dsw-alias-bg-layer-1);stroke:var(--dsw-alias-border-l2);stroke-width:1.2}.pm-core{cursor:pointer;outline:none}.pm-core text{text-anchor:middle}.pm-core-kicker{font:600 8.5px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:2px;fill:var(--dsw-alias-label-secondary)}.pm-core-name{font-size:12px;font-weight:650;fill:var(--dsw-alias-label-primary)}.pm-core-line{font-size:9.5px;fill:var(--dsw-alias-label-secondary)}.pm-node,.pm-tool{cursor:pointer;outline:none;transition:opacity .2s}.pm-tool{cursor:pointer}.pm-tool[data-dim=true]{opacity:.5}.pm-tool:hover>.pm-body,.pm-tool:focus-visible>.pm-body{stroke:var(--dsw-alias-label-secondary)}.pm-tool-row{cursor:pointer}.pm-tool-row:hover,.pm-tool-row:focus-visible{outline:1px solid var(--dsw-alias-border-l2)}.pm-log{list-style:none;margin:0;padding:0;display:grid;gap:6px}.pm-log-hit{cursor:pointer;outline:none;border-radius:6px}.pm-log-hit:focus-visible{outline:2px solid #4d6bfe;outline-offset:2px}.pm-log li:hover{background:var(--dsw-alias-bg-layer-2,var(--dsw-alias-bg-layer-1))}.pm-log li[data-open=true]{border:1px solid var(--dsw-alias-border-l2);border-left-width:2px}.pm-log-caret{font-size:10px;color:var(--dsw-alias-label-secondary);width:10px;text-align:center}.pm-log-more{margin-top:8px;padding-top:8px;border-top:1px dashed var(--dsw-alias-border-l1)}.pm-log-kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:0;font-size:11.5px}.pm-log-kv dt{color:var(--dsw-alias-label-secondary)}.pm-log-kv dd{margin:0;min-width:0;overflow-wrap:anywhere;color:var(--dsw-alias-label-primary)}.pm-log-status[data-status=error]{color:var(--dsw-alias-state-error-primary)}.pm-log-status[data-status=running]{color:#4d6bfe}.pm-log-sub{margin:10px 0 4px;font-size:10.5px;font-weight:650;letter-spacing:.6px;text-transform:uppercase;color:var(--dsw-alias-label-secondary);display:flex;gap:6px;align-items:center}.pm-log-same{list-style:none;margin:0;padding:0;display:grid;gap:3px}.pm-log-same li{display:grid;grid-template-columns:12px max-content minmax(0,1fr) auto;gap:7px;align-items:baseline;font-size:11px;padding:3px 6px;border-radius:6px;background:var(--dsw-alias-bg-base)}.pm-log-same li:hover{background:var(--dsw-alias-bg-base)}.pm-log-same-tool{font-weight:600}.pm-log-same-what{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-secondary)}.pm-log-none,.pm-log-note{margin:4px 0 0;font-size:10.5px;color:var(--dsw-alias-label-secondary)}.pm-log-note{margin-top:8px;opacity:.75}.pm-log li{padding:7px 9px;border-radius:8px;background:var(--dsw-alias-bg-layer-1);border-left:2px solid var(--dsw-alias-border-l2);min-width:0}.pm-log li[data-status=running]{border-left-color:#4d6bfe}.pm-log li[data-status=error]{border-left-color:var(--dsw-alias-state-error-primary)}.pm-log li[data-status=success]{border-left-color:#3fb37f}.pm-log-head{display:flex;gap:7px;align-items:baseline;font-size:12px}.pm-log-what{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-primary)}.pm-log-time{font-size:11px;color:var(--dsw-alias-label-secondary)}.pm-log-detail,.pm-log-preview{margin-top:3px;font-size:11px;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pm-log-preview{white-space:pre-wrap;max-height:4.2em;word-break:break-all}.pm-log-meta{margin-top:3px;font-size:10.5px;color:var(--dsw-alias-label-secondary);opacity:.8}.pm-node[data-dim=true]{opacity:.45}.pm-node text,.pm-tool text{text-anchor:middle}.pm-body{fill:var(--dsw-alias-bg-layer-1);stroke:var(--dsw-alias-border-l2);stroke-width:1.2}.pm-glyph{fill:none;stroke:var(--dsw-alias-label-secondary);stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}[data-tone=run]>.pm-body{stroke:#4d6bfe}[data-tone=run]>.pm-glyph{stroke:#4d6bfe}[data-tone=err]>.pm-body{stroke:var(--dsw-alias-state-error-primary)}[data-tone=err]>.pm-glyph{stroke:var(--dsw-alias-state-error-primary)}[data-tone=sel]>.pm-glyph,.pm-node:hover>.pm-glyph,.pm-node:focus-visible>.pm-glyph{stroke:var(--dsw-alias-label-primary)}.pm-node:hover>.pm-body,.pm-node:focus-visible>.pm-body{stroke:var(--dsw-alias-label-secondary)}.pm-select{fill:none;stroke:var(--dsw-alias-label-primary);stroke-width:1.2}.pm-wave{fill:none;stroke:#4d6bfe;stroke-width:1.3;animation:pm-wave 1.6s ease-out infinite;transform-origin:0 0}@keyframes pm-wave{from{transform:scale(1);opacity:.9}to{transform:scale(1.6);opacity:0}}.pm-label{font-size:11px;fill:var(--dsw-alias-label-secondary)}[data-tone=run]>.pm-label,[data-tone=sel]>.pm-label,.pm-node:hover>.pm-label{fill:var(--dsw-alias-label-primary)}.pm-count{font-size:9px;fill:var(--dsw-alias-label-secondary);text-anchor:middle}.pm-tool-name{font:10.5px ui-monospace,SFMono-Regular,Menlo,monospace;fill:var(--dsw-alias-label-primary)}.pm-err{fill:var(--dsw-alias-state-error-primary);stroke:var(--dsw-alias-bg-base);stroke-width:2}.pm-err-text{font:700 8.5px ui-monospace,SFMono-Regular,Menlo,monospace;fill:#fff}.pm-tray-cap{font:600 9px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:1.5px;text-transform:uppercase;fill:var(--dsw-alias-label-secondary);text-anchor:middle}.pm-user{outline:none}.pm-user .pm-label{fill:var(--dsw-alias-label-primary)}.pm-request{stroke-dasharray:none}.pm-wire-file{stroke-dasharray:2 3}.pm-wire-file[data-running=true]{stroke-dasharray:5 6}.pm-agent-ring{fill:none;stroke:var(--dsw-alias-border-l2);stroke-dasharray:2 2.5}[data-tone=run]>.pm-agent-ring{stroke:#4d6bfe}.pm-count[data-live=true]{fill:#7d93ff}.pm-group-glyph{stroke-width:3.2}.pm-control{stroke-dasharray:3 4}.pm-control[data-running=true]{stroke-dasharray:5 6}.pm-reconfig{fill:none;stroke:#e6a23c;stroke-width:2;opacity:0;animation:pm-reconfig 1.4s ease-out 2;transform-origin:0 0}@keyframes pm-reconfig{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.35)}}.pm-reconfig-text{font-size:9.5px;fill:#e6a23c;text-anchor:middle;animation:pm-fade 8s ease-in forwards}@keyframes pm-fade{0%,70%{opacity:1}100%{opacity:0}}.pm-wire{stroke:var(--dsw-alias-border-l2);stroke-width:1.2;stroke-linecap:round}.pm-pill{fill:var(--dsw-alias-bg-layer-1);stroke:var(--dsw-alias-border-l2);stroke-width:1.1}[data-tone=run]>.pm-pill{stroke:#4d6bfe;animation:pm-blink 1.2s ease-in-out infinite}[data-tone=err]>.pm-pill{stroke:var(--dsw-alias-state-error-primary)}@keyframes pm-blink{50%{stroke-opacity:.3}}.pm-tool .pm-tool-name{font-size:10px}.pm-pill-count{font-size:9.5px;fill:var(--dsw-alias-label-secondary);text-anchor:end}[data-tone=err]>.pm-pill-count{fill:var(--dsw-alias-state-error-primary)}.pm-rail,.pm-bus{fill:none;stroke:var(--dsw-alias-label-secondary);stroke-width:1.2;stroke-linejoin:round}.pm-bus{stroke-dasharray:3 4}.pm-empty{font-size:11px;fill:var(--dsw-alias-label-secondary);text-anchor:middle}.pm-focus{margin:6px 12px 0;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:var(--dsw-alias-bg-base);padding:12px}.pm-focus .hv-hero{align-items:center}.pm-station{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1.2px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1)}.pm-station path{fill:none;stroke:var(--dsw-alias-label-primary);stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}.pm-tools li{display:grid;grid-template-columns:minmax(56px,auto) minmax(40px,1fr) auto;align-items:center;gap:10px;padding:5px 8px;border-radius:8px;background:var(--dsw-alias-bg-layer-1)}.pm-tools li .hv-spark{margin-top:0}.pm-tool-name-cell{font-weight:600}@media (prefers-reduced-motion:reduce){.pm-link[data-running=true],.pm-core[data-thinking=true] .pm-core-halo,.pm-wave{animation:none}}`;
+  const PHASE_COLOR={active:'var(--dsw-alias-state-success-primary)',failed:'var(--dsw-alias-state-error-primary)',loading:'var(--dsw-alias-brand-primary,#4d6bfe)',pending:'var(--dsw-alias-brand-primary,#4d6bfe)',unloading:'var(--dsw-alias-brand-primary,#4d6bfe)',none:'var(--dsw-alias-label-secondary)',disabled:'var(--dsw-alias-border-l2)'};
+  const METER_ORDER=['active','loading','pending','unloading','failed','none','disabled'];
+  let lastView='map',inventoryRemote=null,bundleRemote=null;
+  function useInventory(ctx,visible){
+    const [state,setState]=React.useState({status:'loading',snapshot:null,at:null});
+    const alive=React.useRef(true);
+    const load=React.useCallback(async()=>{
+      setState(prior=>prior.snapshot?prior:{status:'loading',snapshot:null,at:null});
+      try{
+        // Bound by ctx.inject in apply(): Cordis rejects reading remote.pluginInventory without a declared inject.
+        if(!inventoryRemote)throw new Error('pluginInventory remote unavailable');
+        const result=await inventoryRemote.list();
+        if(result&&result.ok===false)throw new Error(result.error?.message??'list failed');
+        const snapshot=result&&'ok' in result?result.value:result;
+        // Your harness = the bundles your profile selects; pluginManager answers only while management is available.
+        let bundles=null;
+        if(bundleRemote&&snapshot?.managementAvailable===true){try{const listed=await bundleRemote.listBundles();bundles=listed&&'ok' in listed?(listed.ok?listed.value:null):listed;}catch{bundles=null;}}
+        if(alive.current)setState({status:'ready',snapshot,bundles:Array.isArray(bundles)?bundles:null,at:Date.now()});
+      }catch(error){if(alive.current)setState(prior=>prior.snapshot?{...prior,stale:true}:{status:'error',snapshot:null,at:null,message:String(error?.message??error)});}
+    },[ctx]);
+    React.useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
+    // Point-in-time snapshot: read on open, on demand, and every 15 s only while the tab is visible.
+    React.useEffect(()=>{if(!visible)return;load();const timer=setInterval(load,15000);return()=>clearInterval(timer);},[visible,load]);
+    return [state,load];
+  }
+  function textOf(ctx,value,fallback){if(value===undefined||value===null||value==='')return fallback;if(typeof value==='string')return value;try{return ctx.locale.resolveText?.(value)||fallback;}catch{return fallback;}}
+  function PhaseMeter({counts}){const total=Math.max(1,counts.total);return h('div',{className:'hv-meter','aria-hidden':true},METER_ORDER.filter(key=>counts[key]>0).map(key=>h('span',{key,style:{width:`${counts[key]/total*100}%`,background:PHASE_COLOR[key]}})));}
+  const LAYER_HUE={local:280,agent:215,llm:165,tools:35,session:190,ui:250,api:320,host:0,experimental:300,core:120};
+  function initials(moduleName){const parts=shortName(moduleName).replace(/^(?:tool|experimental|client-ui|client|ui|llm|agent|host|api)-/,'').split(/[-_/.]/).filter(Boolean);return((parts[0]?.[0]??'?')+(parts[1]?.[0]??parts[0]?.[1]??'')).toUpperCase();}
+  function Avatar({plugin,size}){const hue=LAYER_HUE[plugin.layer]??210;return h('span',{className:'hv-avatar','data-size':size,'aria-hidden':true,style:{background:`hsla(${hue},70%,55%,.16)`,color:`hsl(${hue},70%,62%)`,borderColor:`hsla(${hue},70%,60%,.35)`}},initials(plugin.moduleName));}
+  function Pill({t,phase}){return h('span',{className:'hv-pill','data-phase':phase},h('span',{className:'hv-dot','data-phase':phase}),t('ph_'+phase));}
+  function Stats({items}){return h('div',{className:'hv-stats'},items.filter(Boolean).map(item=>h('div',{key:item.label,className:'hv-stat','data-tone':item.tone},h('b',null,item.value),h('span',null,item.label))));}
+  // Inline bar chart: the bar under a called plugin is its calls relative to the busiest plugin in the same list.
+  function maxCalls(plugins){return plugins.reduce((top,item)=>Math.max(top,item.usage?.calls??0),0);}
+  function PluginRow({ctx,t,plugin,onOpen,max}){
+    const title=textOf(ctx,plugin.title,shortName(plugin.moduleName)),usage=plugin.usage;
+    const calls=usage?.calls??0,share=max>0&&calls>0?Math.max(4,Math.round(calls/max*100)):0;
+    const errorShare=calls>0&&usage?.errors?Math.round(usage.errors/calls*share):0;
+    return h('li',{key:plugin.key},h('button',{type:'button',className:'hv-item hv-prow',onClick:()=>onOpen(plugin.key),title:plugin.moduleName},
+      h(Avatar,{plugin}),
+      h('span',{className:'hv-prow-main'},h('span',{className:'hv-name'},title),h('span',{className:'hv-sub'},shortName(plugin.moduleName),' · ',t('ly_'+plugin.layer)),
+        share>0&&h('span',{className:'hv-spark','aria-hidden':true},h('span',{'data-running':usage.running>0,style:{width:share+'%'}}),errorShare>0&&h('span',{'data-tone':'error',style:{width:errorShare+'%'}}))),
+      h('span',{className:'hv-prow-side'},
+        calls>0?h('span',{className:'hv-count','data-running':usage.running>0},h('b',null,calls),usage.running>0?t('active'):t('hvCalls')):null,
+        usage?.errors>0?h('span',{className:'hv-count','data-tone':'error'},h('b',null,usage.errors),t('hvErrors')):null,
+        h(Pill,{t,phase:plugin.phase})),
+      h('span',{className:'hv-chev','aria-hidden':true},'›')));
+  }
+  function PluginDetail({ctx,t,plugin}){
+      const usage=plugin.usage,title=textOf(ctx,plugin.title,shortName(plugin.moduleName));
+      return h('div',{className:'hv-detail'},
+        h('div',{className:'hv-hero'},h(Avatar,{plugin,size:'l'}),
+          h('div',{className:'hv-hero-main'},h('div',{className:'hv-hero-title'},title),h('div',{className:'hv-sub hv-mono'},plugin.moduleName),
+            h('div',{className:'hv-tags'},h(Pill,{t,phase:plugin.phase}),h('span',{className:'hv-tag'},t('ly_'+plugin.layer)),usage?.shared&&h('span',{className:'hv-tag',title:t('hvShared')},t('hvSharedTag'))))),
+        plugin.description!==undefined&&h('p',{className:'hv-desc'},textOf(ctx,plugin.description,'')),
+        h(Stats,{items:[{label:t('hvCalls'),value:usage?.calls??0},{label:t('active'),value:usage?.running??0,tone:usage?.running?'live':undefined},{label:t('hvErrors'),value:usage?.errors??0,tone:usage?.errors?'error':undefined},{label:t('hvLast'),value:usage?.last?new Date(usage.last).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'—'}]}),
+        plugin.diagnostic&&h('section',{className:'hv-section'},h('h3',null,t('hvDiagnostic')),h('pre',{className:'hv-diag'},plugin.diagnostic)),
+        h('section',{className:'hv-section'},h('h3',null,t('hvRecent')),
+          usage&&usage.recent.length?h('ul',{className:'hv-list hv-calls'},usage.recent.map(row=>h('li',{key:row.id,'data-status':row.status},h('span',null,symbols[row.status]??'?'),h('span',{className:'hv-name'},actionText(row.action??row.label,t),row.detail?` · ${row.detail}`:''),h('span',{className:'hv-tail'},row.end!==null&&row.end!==undefined?formatTime(row.end-row.start):t('running')))))
+          :h('p',{className:'hv-empty'},t('hvNoUsage')),
+          usage?.shared&&h('p',{className:'hv-note'},t('hvShared'))),
+        h('section',{className:'hv-section'},h('h3',null,t('hvTools')),plugin.tools.length?h('div',{className:'hv-chips'},plugin.tools.map(tool=>h('span',{key:tool,className:'hv-chip'},tool))):h('p',{className:'hv-note'},t('hvNoTools'))),
+        (plugin.loader.length>0||plugin.presets.length>0)&&h('section',{className:'hv-section'},h('h3',null,t('hvWhere')),h('ul',{className:'hv-list hv-where'},
+          plugin.loader.map(item=>h('li',{key:'l:'+item.entryId},h('span',{className:'hv-tag'},'Loader'),h('span',{className:'hv-name hv-mono'},item.entryId),h('span',{className:'hv-tail'},item.enabled?t('ph_'+(item.fiberPhase??'none')):t('hvDisabledLabel')))),
+          plugin.presets.map((item,index)=>h('li',{key:'p:'+item.id+':'+index,title:item.condition??undefined},h('span',{className:'hv-tag'},'Preset'),h('span',{className:'hv-name'},item.name,item.isDefault?` · ${t('hvDefault')}`:''),h('span',{className:'hv-tail'},item.enabled==='conditional'?t('hvConditional'):item.enabled===false?t('hvDisabledLabel'):item.fiberPhase?t('ph_'+item.fiberPhase):t('hvNotMounted')))))),
+        h('dl',{className:'hv-kv hv-section'},h('dt',null,t('hvModule')),h('dd',{className:'hv-mono'},plugin.moduleName),h('dt',null,t('hvLayer')),h('dd',null,t('ly_'+plugin.layer))));
+  }
+  function StationPlugins({ctx,t,station,rows,totals,total,inventory,reload,focus}){
+    // The open row follows a badge click (focus) until the user picks another row for the same station/focus.
+    const [choice,setChoice]=React.useState(null);
+    const [showAll,setShowAll]=React.useState(false);
+    const open=choice&&choice.station===station&&choice.focus===focus?choice.key:focus??null;
+    const setOpen=key=>setChoice({station,focus,key});
+    const rootRef=React.useRef(null);
+    React.useEffect(()=>{if(focus)rootRef.current?.scrollIntoView?.({block:'nearest',behavior:'smooth'});},[station,focus]);
+    const info=React.useMemo(()=>inventory.snapshot?stationPlugins(inventory.snapshot,station,rows,totals):null,[inventory.snapshot,station,rows,totals]);
+    const head=h('div',{className:'hv-bar'},h('h3',{className:'hv-station-title'},t('spTitle').replace('{station}',t(station))),h('div',{className:'hm-tools'},inventory.at&&h('span',{className:'hv-stamp',title:t('hvSnapshotHint')},`${t('hvUpdated')} ${new Date(inventory.at).toLocaleTimeString()}`),h('button',{type:'button',className:'hm-button',onClick:reload,'aria-label':t('hvRefresh')},'↻')));
+    if(inventory.status==='loading')return h('section',{className:'hv hv-station'},head,h('p',{className:'hv-note'},t('hvLoading')));
+    if(inventory.status==='error')return h('section',{className:'hv hv-station'},head,h('p',{role:'alert'},t('hvError')),h('p',{className:'hv-note hv-mono'},inventory.message));
+    const st=info.status;
+    const used=info.plugins.filter(plugin=>plugin.usage?.calls>0),idle=info.plugins.length-used.length;
+    const listed=showAll?info.plugins:used;
+    return h('section',{ref:rootRef,className:'hv hv-station','aria-label':t('spTitle').replace('{station}',t(station))},head,
+      h('div',{className:'hv-totals'},h('span',null,h('b',null,total),' ',t('spObserved')),
+        st.running>0&&h('span',{className:'hv-live'},`${st.running} ${t('active')}`),
+        h('span',null,h('b',null,st.success),' ',t('success').toLocaleLowerCase()),
+        st.error>0&&h('span',{style:{color:PHASE_COLOR.failed}},h('b',null,st.error),' ',t('error').toLocaleLowerCase()),
+        st.cancelled>0&&h('span',null,h('b',null,st.cancelled),' ',t('cancelled').toLocaleLowerCase()),
+        h('span',null,`${used.length} ${t('spUsed')}`)),
+      listed.length?h('ul',{className:'hv-list'},listed.map(plugin=>{
+        const usage=plugin.usage,title=textOf(ctx,plugin.title,shortName(plugin.moduleName)),isOpen=open===plugin.key;
+        return h('li',{key:plugin.key,className:'hv-sp-item','data-open':isOpen},
+          h('button',{type:'button',className:'hv-item hv-sp-row','aria-expanded':isOpen,onClick:()=>setOpen(isOpen?null:plugin.key),title:plugin.moduleName},
+            h('span',{className:'hv-dot','data-phase':plugin.phase,'aria-label':t('ph_'+plugin.phase)}),
+            h('span',{className:'hv-name'},title,title!==shortName(plugin.moduleName)&&h('small',null,shortName(plugin.moduleName))),
+            h('span',{className:'hv-tail'},
+              usage?.running?h('span',{className:'hv-live'},`${usage.running} ${t('active')} · `):null,
+              usage?`${usage.calls} ${t('hvCalls')}`:t('spNoCalls'),
+              usage?.errors?h('span',{style:{color:PHASE_COLOR.failed}},` · ${usage.errors} ${t('hvErrors')}`):null,
+              ` · ${t('ph_'+plugin.phase)}`, isOpen?' ▴':' ▾')),
+          isOpen&&h(PluginDetail,{ctx,t,plugin}));
+      })):h('p',{className:'hv-note'},t(info.plugins.length?'spNoneUsed':'spNone')),
+      idle>0&&h('button',{type:'button',className:'hm-button hv-more',onClick:()=>setShowAll(!showAll)},showAll?t('spHideIdle'):t('spShowIdle').replace('{count}',String(idle))),
+      info.unattributed>0&&h('p',{className:'hv-note'},t('spUnattributed').replace('{count}',String(info.unattributed))),
+      h('p',{className:'hv-note'},t('spHint')));
+  }
+  const KIND_GLYPH={own:'◆',preset:'▣',dsh:'◇',base:'▢'};
+  function ComponentCard({t,item,onOpen}){
+    const label=item.kind==='preset'?item.name:shortName(item.name);
+    return h('li',null,h('button',{type:'button',className:'hv-item hv-comp','data-kind':item.kind,'data-failed':item.counts.failed>0,onClick:()=>onOpen(item.id)},
+      h('span',{className:'hv-glyph','data-kind':item.kind,'aria-hidden':true},KIND_GLYPH[item.kind]),
+      h('span',{className:'hv-prow-main'},
+        h('span',{className:'hv-name'},label,h('span',{className:'hv-tail'},` · ${item.counts.total} ${t('hvPlugins')}`)),
+        h('span',{className:'hv-sub'},t('k_'+item.kind),item.kind==='preset'&&item.isDefault?` · ${t('hvDefault')}`:'',item.kind==='preset'&&item.live?` · ${t('hvLive')}`:'',item.version?` · ${item.version}`:''),
+        h(PhaseMeter,{counts:item.counts})),
+      h('span',{className:'hv-prow-side'},
+        item.running>0?h('span',{className:'hv-count','data-running':true},h('b',null,item.running),t('active')):item.used>0?h('span',{className:'hv-count'},h('b',null,`${item.used}/${item.counts.total}`),t('hvUsedOf')):h('span',{className:'hv-tail'},t('hvNotUsed')),
+        item.counts.failed>0&&h('span',{className:'hv-count','data-tone':'error'},h('b',null,item.counts.failed),t('ph_failed'))),
+      h('span',{className:'hv-chev','aria-hidden':true},'›')));
+  }
+  function PluginGroups({ctx,t,plugins,onOpen,query,setQuery}){
+    const [showIdle,setShowIdle]=React.useState(false);
+    const needle=query.trim().toLocaleLowerCase();
+    const rank={failed:0,loading:1,pending:1,unloading:1,active:2,none:3,disabled:4};
+    const items=plugins.filter(item=>!needle||[item.moduleName,textOf(ctx,item.title,''),textOf(ctx,item.description,'')].some(text=>text.toLocaleLowerCase().includes(needle)));
+    items.sort((a,b)=>(b.usage?.running??0)-(a.usage?.running??0)||(b.usage?.calls??0)-(a.usage?.calls??0)||rank[a.phase]-rank[b.phase]||a.moduleName.localeCompare(b.moduleName));
+    const used=items.filter(item=>item.usage?.calls>0),idle=items.filter(item=>!(item.usage?.calls>0));
+    const openIdle=showIdle||needle!==''||used.length===0;
+    const list=(group,max)=>h('ul',{className:'hv-list'},group.map(item=>h(PluginRow,{key:item.key,ctx,t,plugin:item,onOpen,max})));
+    return h('div',null,
+      h('input',{className:'hv-search',type:'search',value:query,placeholder:t('hvSearch'),'aria-label':t('hvSearch'),onChange:event=>setQuery(event.target.value)}),
+      !items.length&&h('p',{className:'hv-empty'},t('hvEmpty')),
+      used.length>0&&h('section',{className:'hv-section',style:{marginTop:4}},h('h3',null,t('hvUsedGroup'),h('span',{className:'hv-n'},used.length)),list(used,maxCalls(used))),
+      idle.length>0&&h('section',{className:'hv-section'},h('h3',null,t('hvIdleGroup'),h('span',{className:'hv-n'},idle.length)),
+        openIdle?list(idle,0):h('button',{type:'button',className:'hv-linkbtn',onClick:()=>setShowIdle(true)},t('hvShowIdle').replace('{n}',String(idle.length)))));
+  }
+  function HarnessPanel({ctx,t,rows,totals,visible,focus}){
+    const [inventory,reload]=useInventory(ctx,visible);
+    // scope: null = your harness, 'c:<component id>', 'all' = every DSH plugin by layer, 'layer:<id>'.
+    const [nav,setNav]=React.useState({scope:null,plugin:focus??null});
+    const [query,setQuery]=React.useState('');
+    const model=React.useMemo(()=>inventory.snapshot?harnessModel(inventory.snapshot,rows,totals):null,[inventory.snapshot,rows,totals]);
+    const mine=React.useMemo(()=>inventory.snapshot?personalHarness(inventory.snapshot,inventory.bundles,rows,totals):null,[inventory.snapshot,inventory.bundles,rows,totals]);
+    const component=mine&&nav.scope?.startsWith('c:')?mine.components.find(item=>item.id===nav.scope.slice(2)):null;
+    const layerId=nav.scope?.startsWith('layer:')?nav.scope.slice(6):null;
+    const layer=model&&layerId?model.layers.find(item=>item.id===layerId):null;
+    const plugin=model&&nav.plugin?model.plugins.find(item=>item.key===nav.plugin):null;
+    const go=(scope,key=null)=>{setQuery('');setNav({scope,plugin:key});};
+    const crumbs=[h('button',{key:'root',type:'button',onClick:()=>go(null),'aria-current':!nav.scope&&!nav.plugin?'page':undefined},t('hvMine'))];
+    const sep=k=>h('span',{key:k,'aria-hidden':true},'›');
+    if(component)crumbs.push(sep('s1'),h('button',{key:'c',type:'button',onClick:()=>go(nav.scope),'aria-current':!nav.plugin?'page':undefined},component.kind==='preset'?component.name:shortName(component.name)));
+    if(nav.scope==='all'||layer)crumbs.push(sep('s1'),h('button',{key:'all',type:'button',onClick:()=>go('all'),'aria-current':nav.scope==='all'&&!nav.plugin?'page':undefined},t('hvAll')));
+    if(layer)crumbs.push(sep('s2'),h('button',{key:'layer',type:'button',onClick:()=>go(nav.scope),'aria-current':!nav.plugin?'page':undefined},t('ly_'+layer.id)));
+    if(plugin)crumbs.push(sep('s3'),h('span',{key:'plugin','aria-current':'page'},textOf(ctx,plugin.title,shortName(plugin.moduleName))));
+    const openPlugin=key=>setNav({scope:nav.scope,plugin:key});
+    const back=nav.plugin||nav.scope?h('button',{type:'button',className:'hv-back','aria-label':t('hvBack'),onClick:()=>nav.plugin?setNav({scope:nav.scope,plugin:null}):go(layer?'all':null)},'‹'):null;
+    const bar=h('div',{className:'hv-bar'},h('div',{className:'hv-bar-left'},back,h('nav',{className:'hv-crumbs','aria-label':t('hvMine')},crumbs)),h('div',{className:'hm-tools'},inventory.at&&h('span',{className:'hv-stamp',title:t('hvSnapshotHint')},new Date(inventory.at).toLocaleTimeString()),h('button',{type:'button',className:'hm-button',onClick:reload,title:t('hvRefresh')},'↻ ',t('hvRefresh'))));
+    if(inventory.status==='loading')return h('div',{className:'hv'},bar,h('p',{className:'hv-empty'},t('hvLoading')));
+    if(inventory.status==='error')return h('div',{className:'hv'},bar,h('p',{role:'alert'},t('hvError')),h('p',{className:'hv-note hv-mono'},inventory.message),h('button',{type:'button',className:'hm-button',onClick:reload},t('hvRetry')));
+    const sum=(list,field)=>list.reduce((total,item)=>total+(item.usage?.[field]??0),0);
+    let body;
+    if(plugin){
+      body=h(PluginDetail,{ctx,t,plugin});
+    }else if(component){
+      const plugins=component.plugins.map(item=>({...item,phase:component.phases[item.key]??item.phase}));
+      body=h('div',null,
+        h('div',{className:'hv-hero'},h('span',{className:'hv-glyph','data-kind':component.kind,'data-size':'l','aria-hidden':true},KIND_GLYPH[component.kind]),
+          h('div',{className:'hv-hero-main'},h('div',{className:'hv-hero-title'},component.kind==='preset'?component.name:shortName(component.name)),
+            h('div',{className:'hv-sub'},t('k_'+component.kind),component.version?` · ${component.version}`:'',component.kind==='preset'&&component.isDefault?` · ${t('hvDefault')}`:'',component.kind==='preset'&&component.live?` · ${t('hvLive')}`:''),
+            component.kind!=='preset'&&h('div',{className:'hv-sub hv-mono'},component.name))),
+        component.description&&h('p',{className:'hv-desc'},textOf(ctx,component.description,'')),
+        (component.error||component.broken)&&h('p',{role:'alert',className:'hv-diag'},component.error??component.broken),
+        h(Stats,{items:[{label:t('hvPlugins'),value:component.counts.total},{label:t('hvUsedOf'),value:component.used,tone:component.used?'live':undefined},{label:t('hvCalls'),value:component.calls},{label:t('hvErrors'),value:component.errors,tone:component.errors?'error':undefined}]}),
+        h(PhaseMeter,{counts:component.counts}),
+        (component.source||component.overrides>0)&&h('dl',{className:'hv-kv',style:{marginTop:8}},component.source&&[h('dt',{key:'s'},t('hvSource')),h('dd',{key:'sv',className:'hv-mono'},component.source)],component.overrides>0&&[h('dt',{key:'o'},'Patch'),h('dd',{key:'ov'},t('hvOverrides').replace('{n}',String(component.overrides)))]),
+        h('div',{style:{height:10}}),
+        h(PluginGroups,{key:nav.scope,ctx,t,plugins,onOpen:openPlugin,query,setQuery}));
+    }else if(layer){
+      body=h('div',null,h('p',{className:'hv-desc',style:{marginTop:0}},t('ly_'+layer.id+'_d')),h(PhaseMeter,{counts:layer.counts}),h('div',{style:{height:10}}),h(PluginGroups,{key:nav.scope,ctx,t,plugins:layer.plugins,onOpen:openPlugin,query,setQuery}));
+    }else if(nav.scope==='all'){
+      const totals=model.totals;
+      body=h('div',null,
+        h('p',{className:'hv-desc',style:{marginTop:0}},t('hvAllNote')),
+        h(Stats,{items:[{label:t('hvPlugins'),value:totals.total},{label:t('ph_active'),value:totals.active},{label:t('ph_disabled'),value:totals.disabled},{label:t('ph_failed'),value:totals.failed,tone:totals.failed?'error':undefined}]}),
+        h('p',{className:'hv-note',style:{margin:'0 0 10px'}},t('hvTotalHow').replace('{total}',String(totals.total)).replace('{entries}',String(model.loaderEntries)).replace('{modules}',String(model.loaderModules)).replace('{presetOnly}',String(model.presetOnly))),
+        h('div',{className:'hv-layers'},model.layers.map(item=>h('button',{key:item.id,type:'button',className:'hv-layer','data-failed':item.counts.failed>0,onClick:()=>go('layer:'+item.id)},
+          h('span',{className:'hv-layer-name'},h('span',null,t('ly_'+item.id)),h('span',{className:'hv-tail'},item.counts.total)),
+          h('span',{className:'hv-layer-desc'},t('ly_'+item.id+'_d')),
+          h(PhaseMeter,{counts:item.counts})))));
+    }else{
+      const parts=mine.components.filter(item=>item.kind==='own'||item.kind==='dsh'||(item.kind==='preset'&&(item.isDefault||item.live)));
+      const otherPresets=mine.components.filter(item=>item.kind==='preset'&&!item.isDefault&&!item.live);
+      const base=mine.components.filter(item=>item.kind==='base');
+      const failed=[...new Map(parts.flatMap(item=>item.plugins.filter(p=>item.phases[p.key]==='failed')).map(p=>[p.key,{...p,phase:'failed'}])).values()];
+      const inHarness=new Set(parts.flatMap(item=>item.plugins.map(p=>p.key))).size;
+      const used=mine.used,errors=sum(used,'errors')+failed.length;
+      body=h('div',null,
+        h('div',{className:'hv-hero hv-hero-card'},
+          h('div',{className:'hv-hero-main'},h('div',{className:'hv-hero-title'},t('hvMine')),
+            h('div',{className:'hv-tags'},
+              h('span',{className:'hv-tag','data-kind':'own'},`${KIND_GLYPH.own} ${mine.counts.own} ${t('hvTagOwn')}`),
+              h('span',{className:'hv-tag','data-kind':'dsh'},`${KIND_GLYPH.dsh} ${mine.counts.dsh} ${t('hvTagDsh')}`),
+              mine.defaultPreset&&h('span',{className:'hv-tag','data-kind':'preset'},`${KIND_GLYPH.preset} ${mine.defaultPreset}`)),
+            h('p',{className:'hv-note',style:{margin:'6px 0 0'}},t('hvMineHow').replace('{own}',String(mine.counts.own)).replace('{dsh}',String(mine.counts.dsh)).replace('{preset}',mine.defaultPreset??'—')))),
+        h(Stats,{items:[{label:t('hvStatInHarness'),value:inHarness},{label:t('hvStatUsed'),value:used.length,tone:used.length?'live':undefined},{label:t('hvCalls'),value:sum(used,'calls')},{label:t('hvErrors'),value:errors,tone:errors?'error':undefined}]}),
+        !mine.bundlesKnown&&h('p',{className:'hv-note'},t('hvNoBundles')),
+        failed.length>0&&h('section',{className:'hv-section hv-alert'},h('h3',null,t('hvFailedList'),h('span',{className:'hv-n'},failed.length)),h('ul',{className:'hv-list'},failed.map(item=>h(PluginRow,{key:item.key,ctx,t,plugin:item,onOpen:openPlugin,max:0})))),
+        h('section',{className:'hv-section'},h('h3',null,t('hvUsedNow'),h('span',{className:'hv-n'},used.length)),
+          used.length?h('ul',{className:'hv-list'},used.map(item=>h(PluginRow,{key:item.key,ctx,t,plugin:item,onOpen:openPlugin,max:maxCalls(used)}))):h('p',{className:'hv-empty'},t('hvUsedNone'))),
+        h('section',{className:'hv-section'},h('h3',null,t('hvParts'),h('span',{className:'hv-n'},parts.length)),
+          h('ul',{className:'hv-list'},parts.map(item=>h(ComponentCard,{key:item.id,t,item,onOpen:id=>go('c:'+id)})))),
+        (otherPresets.length>0||base.length>0)&&h('section',{className:'hv-section'},h('h3',null,t('hvMore')),
+          h('div',{className:'hv-chips'},
+            base.map(item=>h('button',{key:item.id,type:'button',className:'hv-chip hv-chip-btn',title:t('hvBase'),onClick:()=>go('c:'+item.id)},`${KIND_GLYPH.base} ${shortName(item.name)} · ${item.counts.total}`)),
+            otherPresets.map(item=>h('button',{key:item.id,type:'button',className:'hv-chip hv-chip-btn',title:t('hvOtherPresets'),onClick:()=>go('c:'+item.id)},`${KIND_GLYPH.preset} ${item.name} · ${item.counts.total}`))),
+          h('p',{className:'hv-note'},t('hvBase'))),
+        h('button',{type:'button',className:'hv-linkbtn',style:{marginTop:12},onClick:()=>go('all')},t('hvAllDsh').replace('{n}',String(model.totals.total))));
+    }
+    return h('div',{className:'hv'},bar,body);
+  }
+  // ---- Plugin map: harness at the centre, used plugins linked to it, the selected plugin's tools fanned out. ----
+  // Control plugins go by what they do for the harness, not by their package names.
+  function pmTitle(ctx,t,node){return node.key==='other'?t('pmOther'):node.control&&CONTROL_NAMES[node.key]?t(CONTROL_NAMES[node.key]):textOf(ctx,node.title,shortName(node.moduleName));}
+  function pmToolLabel(tool){return tool.tool===null?'?':tool.tool==='mcp__*'?'mcp':tool.tool;}
+  // Station glyphs from the vendored lot-map renderer, so plugins and tools look like the stations they work at.
+  // A gear for control plugins and tools (they configure the harness), drawn in the same stroke style as the stations.
+  const GEAR='M4.6,0a4.6,4.6 0 1,1 -9.2,0a4.6,4.6 0 1,1 9.2,0M1.8,0a1.8,1.8 0 1,1 -3.6,0a1.8,1.8 0 1,1 3.6,0M0,-8v3.4M0,8v-3.4M-8,0h3.4M8,0h-3.4M-5.66,-5.66l2.4,2.4M5.66,5.66l-2.4,-2.4M-5.66,5.66l2.4,-2.4M5.66,-5.66l-2.4,2.4';
+  function stationIcon(station){if(station==='control')return GEAR;const id=station==='network'?'web':station;return(lot.STATIONS.find(item=>item.id===id)??lot.STATIONS.find(item=>item.id==='hooks')).icon;}
+  function PluginMap({ctx,t,graph,selected,onSelect,selectedTool,onSelectTool,center,reduced}){
+    const layout=graphLayout(graph.nodes,selected);
+    const {cx,cy,size}=GRAPH,R=GRAPH.node,U=GRAPH.user;
+    const dot=(path,key,running)=>running&&!reduced?h('circle',{key:key+':dot',r:2.6,className:'pm-dot'},h('animateMotion',{dur:'1.1s',repeatCount:'indefinite',path})):null;
+    const keyed=fn=>event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();fn();}};
+    const links=[],nodes=[],tray=[];
+    // The request: the user at the top, wired down into the harness. It flows while the model works on a fresh request.
+    const requestPath=`M${U.x},${U.y+U.r} L${cx},${cy-GRAPH.core}`;
+    links.push(h('path',{key:'l:user',className:'pm-link pm-request',d:requestPath,'data-running':!!center.request}));
+    links.push(dot(requestPath,'f:user',!!center.request));
+    const userTone=center.request?'run':'idle';
+    nodes.push(h('g',{key:'n:user',className:'pm-user',transform:`translate(${U.x},${U.y})`,'data-tone':userTone,role:'img','aria-label':`${t('pmYou')} · ${center.turn===null||center.turn===undefined?t('pmIdle'):`${t('turn')} ${center.turn}`}`},
+      h('title',null,t('pmYouHint')),
+      center.request&&!reduced&&h('circle',{className:'pm-wave',r:U.r}),
+      h('circle',{className:'pm-body',r:U.r}),
+      h('path',{className:'pm-glyph',d:stationIcon('you')}),
+      h('text',{className:'pm-label pm-rim',x:U.r+8,y:-1,style:{textAnchor:'start'}},t('pmYou')),
+      h('text',{className:'pm-count pm-rim',x:U.r+8,y:11,style:{textAnchor:'start'}},center.request?t('pmRequest'):center.turn===null||center.turn===undefined?t('pmIdle'):`${t('turn')} ${center.turn}`)));
+    for(const item of layout.placed){
+      const node=item.node,isSel=selected===node.key||(node.group&&node.members.some(member=>member.key===selected)),dim=selected&&!isSel;
+      // Harness to plugin: leaves the core's rim toward the plugin, a gentle curve.
+      const a=Math.atan2(item.y-cy,item.x-cx),sx=cx+GRAPH.core*Math.cos(a),sy=cy+GRAPH.core*Math.sin(a),ex=item.x-R*Math.cos(a),ey=item.y-R*Math.sin(a);
+      const path=`M${sx.toFixed(1)},${sy.toFixed(1)} L${ex.toFixed(1)},${ey.toFixed(1)}`;
+      links.push(h('path',{key:'l:'+node.key,className:node.control?'pm-link pm-control':'pm-link',d:path,'data-running':node.running>0,'data-dim':dim}));
+      links.push(dot(path,'f:'+node.key,node.running>0));
+      const tone=node.running>0?'run':node.errors>0?'err':isSel?'sel':'idle';
+      const title=node.group?t('pmGroupHint').replace('{n}',String(node.members.length)):`${pmTitle(ctx,t,node)}${node.control?`
+${t('pmControlHint')}`:''}`;
+      nodes.push(h('g',{key:'n:'+node.key,className:'pm-node',transform:`translate(${item.x.toFixed(1)},${item.y.toFixed(1)})`,role:'button',tabIndex:0,'aria-pressed':isSel,'aria-label':`${title} · ${node.calls} ${t('hvCalls')}${node.running?` · ${node.running} ${t('active')}`:''}`,'data-tone':tone,'data-dim':dim,'data-selected':isSel,'data-group':!!node.group,onClick:event=>{event.stopPropagation();onSelect(isSel?null:node.key);},onKeyDown:keyed(()=>onSelect(isSel?null:node.key))},
+        h('title',null,`${title}${node.moduleName?`\n${node.moduleName}`:''}${node.now?`\n▶ ${node.now}`:''}`),
+        node.running>0&&!reduced&&h('circle',{className:'pm-wave',r:R}),
+        isSel&&h('circle',{className:'pm-select',r:R+5}),
+        h('circle',{className:'pm-body',r:R}),
+        node.group?h('path',{className:'pm-glyph pm-group-glyph',d:'M-6.5,0h.01M0,0h.01M6.5,0h.01'}):h('path',{className:'pm-glyph',d:stationIcon(node.station)}),
+        h('text',{className:'pm-label pm-rim',y:R+15},node.group?t('pmGroup').replace('{n}',String(node.members.length)):node.key==='other'?t('pmOther'):node.control&&CONTROL_NAMES[node.key]?t(CONTROL_NAMES[node.key]):node.label),
+        // While it works, the second line says what it is doing right now.
+        h('text',{className:'pm-count pm-rim','data-live':!!node.now,y:R+28},node.now?`▶ ${node.now.length>22?node.now.slice(0,21)+'…':node.now}`:`${node.calls} ${t('hvCalls')}`),
+        node.errors>0&&h('g',{transform:`translate(${R-5},${-R+5})`},h('circle',{className:'pm-err',r:7.5}),h('text',{className:'pm-err-text',y:3},node.errors>9?'9+':node.errors))));
+    }
+    if(layout.focus){
+      const f=layout.focus;
+      for(const wire of layout.wires){tray.push(h('path',{key:'w:'+wire.tool,className:`pm-link pm-wire${wire.file?' pm-wire-file':''}`,d:wire.d,'data-running':wire.running}));tray.push(dot(wire.d,'wd:'+wire.tool,wire.running));}
+      for(const item of layout.tools){
+        const tool=item.tool,file=item.target?item.file:null,stat=file??tool;
+        const kindKey=item.kind==='plugin'?'pmKindPlugin':item.kind==='file'?'pmKindFile':item.kind==='skill'?'pmKindSkill':item.kind==='target'?'pmKindTarget':item.kind==='agent'?'pmKindAgent':'pmKindTool';
+        const tone=stat.running>0?'run':stat.errors>0?'err':'idle',r=item.r;
+        // Name and count sit on the outer side of a column item, below an item in a bottom row.
+        const beside=item.side==='right'||item.side==='left';
+        const tx=beside?item.dir*(r+6):0,anchor=item.side==='right'?'start':item.side==='left'?'end':'middle';
+        const nameY=beside?-1:r+12,countY=beside?10:r+23;
+        const member=item.kind==='plugin'?item.plugin:null;
+        const picked=member?selected===member.key:selectedTool!==undefined&&selectedTool===(tool.tool??null)&&!file;
+        const pick=member?()=>onSelect(picked?f.node.key:member.key):()=>onSelectTool(picked?undefined:(tool.tool??null));
+        const name=file?file.name:tool.tool??t('pmOther');
+        const line=file?(file.running?t('pmFileNow'):`${file.calls} ${t('hvCalls')}`):tool.errors?`${tool.calls} ${t('hvCalls')} · ${tool.errors} ✕`:`${tool.calls} ${t('hvCalls')}`;
+        tray.push(h('g',{key:member?'m:'+member.key:(file?'f:':'t:')+tool.tool+(file?'/'+file.name:''),className:'pm-tool','data-kind':item.kind,transform:`translate(${item.cx.toFixed(1)},${item.y.toFixed(1)})`,'data-tone':picked&&tone==='idle'?'sel':tone,'data-selected':picked,'data-dim':member?selected!==f.node.key&&!picked:selectedTool!==undefined&&selectedTool!==(tool.tool??null),role:'button',tabIndex:0,'aria-pressed':picked,'aria-label':`${t(kindKey)} ${name} · ${line}`,onClick:event=>{event.stopPropagation();pick();},onKeyDown:keyed(pick)},
+          h('title',null,`${t(kindKey)}: ${name}${file?` · ${tool.tool}`:''} · ${line}`),
+          stat.running>0&&!reduced&&(file?h('rect',{className:'pm-wave',x:-r,y:-r,width:2*r,height:2*r,rx:4}):h('circle',{className:'pm-wave',r})),
+          picked&&h('circle',{className:'pm-select',r:r+4}),
+          file?h('rect',{className:'pm-body',x:-r,y:-r,width:2*r,height:2*r,rx:4}):h('circle',{className:'pm-body',r}),
+          item.kind==='agent'&&h('circle',{className:'pm-agent-ring',r:r+2.5}),
+          h('path',{className:'pm-glyph',d:stationIcon(tool.station??f.node.station),transform:file?'scale(.52)':'scale(.66)'}),
+          h('text',{className:'pm-tool-name pm-rim',x:tx,y:nameY,style:{textAnchor:anchor}},item.label),
+          h('text',{className:'pm-count pm-rim',x:tx,y:countY,style:{textAnchor:anchor}},line)));
+      }
+      if(layout.hidden>0){const tail=layout.tools.at(-1),row=tail.side==='below';tray.push(h('text',{key:'more-tools',className:'pm-count pm-rim',x:row?tail.left+tail.width+8:tail.cx,y:row?tail.y+4:tail.y+tail.r+12,style:row?{textAnchor:'start'}:undefined},`+${layout.hidden} ${t(f.node.group?'pmKindPlugin':'pmKindTool')}`));}
+    }
+    const coreLine=center.thinking?t('pmThinking'):graph.running>0?`${graph.running} ${t('active')}`:graph.total>0?`${graph.total} ${t('hvPlugins')} · ${graph.calls} ${t('hvCalls')}`:t('pmIdle');
+    return h('div',{className:'pm-wrap'},h('svg',{className:'pm-svg',viewBox:`${layout.viewBox.x} ${layout.viewBox.y} ${layout.viewBox.w} ${layout.viewBox.h}`,role:'group','aria-label':t('pmAria'),onClick:()=>onSelect(null)},
+      links,tray,
+      h('g',{className:'pm-core','data-thinking':!!center.thinking,'data-reconfig':!!center.reconfig,transform:`translate(${cx},${cy})`,role:'button',tabIndex:0,'aria-label':`${t('pmHarness')} · ${center.name??'DSH'} · ${coreLine}`,onClick:event=>{event.stopPropagation();onSelect(null);},onKeyDown:keyed(()=>onSelect(null))},
+        h('title',null,`${t('pmHarness')} · ${center.name??'DSH'}\n${coreLine}`),
+        h('circle',{className:'pm-core-halo',r:GRAPH.core+8}),
+        center.reconfig&&!reduced&&h('circle',{key:'rc:'+center.reconfig.id,className:'pm-reconfig',r:GRAPH.core+4}),
+        h('circle',{className:'pm-core-body',r:GRAPH.core}),
+        center.reconfig&&h('text',{key:'rt:'+center.reconfig.id,className:'pm-reconfig-text pm-rim',y:GRAPH.core+16},`⟳ ${t('pmReconfig')}`),
+        h('text',{className:'pm-core-kicker',y:-9},t('pmHarness').toUpperCase()),
+        h('text',{className:'pm-core-name',y:6},(center.name??'DSH').slice(0,14)),
+        h('text',{className:'pm-core-line',y:20},center.thinking?t('pmThinking'):graph.running>0?`${graph.running} ${t('active')}`:t('pmModel'))),
+      nodes,
+      graph.total===0&&h('text',{className:'pm-empty',x:cx,y:cy+GRAPH.core+40},t('pmEmpty'))));
+  }
+  function PluginFocus({ctx,t,node,onClose,onOpenHarness,onTool}){
+    const max=node.tools.reduce((top,tool)=>Math.max(top,tool.calls),0);
+    return h('section',{className:'hv pm-focus','aria-label':pmTitle(ctx,t,node)},
+      h('div',{className:'hv-hero',style:{marginBottom:10}},h('span',{className:'pm-station','aria-hidden':true},h('svg',{viewBox:'-12 -12 24 24',width:22,height:22},h('path',{d:stationIcon(node.station)}))),
+        h('div',{className:'hv-hero-main'},h('div',{className:'hv-hero-title',style:{fontSize:13.5}},pmTitle(ctx,t,node)),node.moduleName&&h('div',{className:'hv-sub hv-mono'},node.moduleName)),
+        node.moduleName&&h(Pill,{t,phase:node.phase}),
+        h('button',{type:'button',className:'hv-back','aria-label':t('pmClose'),onClick:onClose},'×')),
+      h(Stats,{items:[{label:t('hvCalls'),value:node.calls},{label:t('active'),value:node.running,tone:node.running?'live':undefined},{label:t('hvErrors'),value:node.errors,tone:node.errors?'error':undefined},{label:t('hvLast'),value:node.last?new Date(node.last).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'—'}]}),
+      node.control&&h('p',{className:'hv-note',style:{margin:'2px 0 6px'}},t('pmControlHint')),
+      h('section',{className:'hv-section',style:{marginTop:4}},h('h3',null,t('pmTools'),h('span',{className:'hv-n'},node.tools.length)),
+        h('ul',{className:'hv-list pm-tools'},node.tools.map(tool=>h('li',{key:String(tool.tool),'data-running':tool.running>0,className:'pm-tool-row',role:'button',tabIndex:0,title:t('pmPickTool'),onClick:()=>onTool(tool.tool??null),onKeyDown:event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();onTool(tool.tool??null);}}},
+          h('span',{className:'hv-mono pm-tool-name-cell'},tool.tool??t('pmOther')),
+          h('span',{className:'hv-spark','aria-hidden':true},h('span',{'data-running':tool.running>0,style:{width:Math.max(4,Math.round(tool.calls/Math.max(1,max)*100))+'%'}}),tool.errors>0&&h('span',{'data-tone':'error',style:{width:Math.round(tool.errors/Math.max(1,max)*100)+'%'}})),
+          h('span',{className:'hv-tail'},tool.running?h('span',{className:'hv-live'},`${tool.running} ${t('active')} · `):null,`${tool.calls} ${t('hvCalls')}`,tool.errors?h('span',{style:{color:PHASE_COLOR.failed}},` · ${tool.errors} ${t('hvErrors')}`):null))))),
+      h('p',{className:'hv-note',style:{marginTop:2}},t('pmPickTool')),
+      node.moduleName&&h('button',{type:'button',className:'hv-linkbtn',style:{marginTop:8},onClick:()=>onOpenHarness(node.key)},t('pmOpenDetail')));
+  }
+  // One tool's log: every retained call of that tool, newest first, with what it did, its result and timing.
+  function ToolFocus({ctx,t,node,tool,rows,log,allTools,onBack,onClose}){
+    const [openId,setOpenId]=React.useState(null);
+    // The tool's own session log (latest calls, kept even after the rows roll off) merged with any newer retained rows.
+    const byId=new Map();
+    for(const item of log??[])byId.set(item.id,item);
+    for(const row of rows)if(row.kind==='tool'&&(row.tool??null)===(tool.tool??null))byId.set(row.id,row);
+    const calls=[...byId.values()].sort((a,b)=>b.start-a.start);
+    const done=calls.filter(row=>row.end!==null&&row.end!==undefined);
+    const avg=done.length?done.reduce((sum,row)=>sum+(row.end-row.start),0)/done.length:null;
+    const clock=value=>value===null||value===undefined?'—':new Date(value).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+    const shown=calls.slice(0,40);
+    const statusText=status=>t(status==='running'?'running':status==='error'?'pmStError':status==='success'?'pmStOk':'pmStOther');
+    return h('section',{className:'hv pm-focus','aria-label':tool.tool??t('pmOther')},
+      h('div',{className:'hv-hero',style:{marginBottom:10}},
+        h('button',{type:'button',className:'hv-back','aria-label':t('hvBack'),title:t('hvBack'),onClick:onBack},'‹'),
+        h('span',{className:'pm-station','aria-hidden':true},h('svg',{viewBox:'-12 -12 24 24',width:22,height:22},h('path',{d:stationIcon(tool.station??node.station)}))),
+        h('div',{className:'hv-hero-main'},h('div',{className:'hv-hero-title hv-mono',style:{fontSize:13.5}},tool.tool??t('pmOther')),h('div',{className:'hv-sub'},`${t('pmOfPlugin')} ${pmTitle(ctx,t,node)}`)),
+        h('button',{type:'button',className:'hv-back','aria-label':t('pmClose'),onClick:onClose},'×')),
+      h(Stats,{items:[{label:t('hvCalls'),value:tool.calls},{label:t('active'),value:tool.running,tone:tool.running?'live':undefined},{label:t('hvErrors'),value:tool.errors,tone:tool.errors?'error':undefined},{label:t('pmAvg'),value:avg===null?'—':formatTime(avg)}]}),
+      h('section',{className:'hv-section',style:{marginTop:4}},h('h3',null,t('pmToolLog'),h('span',{className:'hv-n'},calls.length)),
+        calls.length<tool.calls&&h('p',{className:'hv-note'},t('pmLogPartial').replace('{n}',String(calls.length)).replace('{m}',String(tool.calls))),
+        shown.length?h('ol',{className:'pm-log'},shown.map(row=>{
+          const open=openId===row.id,toggle=()=>setOpenId(open?null:row.id);
+          return h('li',{key:row.id,'data-status':row.status,'data-open':open},
+            h('div',{className:'pm-log-hit',role:'button',tabIndex:0,'aria-expanded':open,onClick:toggle,onKeyDown:event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();toggle();}}},
+              h('div',{className:'pm-log-head'},
+                h('span',{className:'pm-log-mark','aria-hidden':true},symbols[row.status]??'?'),
+                h('span',{className:'pm-log-what'},actionText(row.action??row.label,t)),
+                h('span',{className:'pm-log-time'},row.end!==null&&row.end!==undefined?formatTime(row.end-row.start):t('running')),
+                h('span',{className:'pm-log-caret','aria-hidden':true},open?'▾':'▸')),
+              !open&&row.detail&&h('div',{className:'pm-log-detail hv-mono',title:row.detail},row.detail),
+              !open&&h('div',{className:'pm-log-meta'},`${clock(row.start)} · ${t('turn')} ${row.turn??'—'} · ${t('step')} ${row.step??'—'} · ${statusText(row.status)}`)),
+            open&&h(LogDetail,{t,row,tool,rows,allTools,clock,statusText}));
+        })):h('p',{className:'hv-empty'},t(log===undefined?'pmNeedRestart':'pmNoLog'))));
+  }
+  // One call, expanded: timing, where it ran (turn, step, the model step that dispatched it), the other calls made in
+  // that same step, and its id. Only what the session projection recorded: arguments and results are never stored.
+  function LogDetail({t,row,tool,rows,allTools,clock,statusText}){
+    const exact=value=>value===null||value===undefined?'—':`${clock(value)}.${String(Math.floor(value%1000)).padStart(3,'0')}`;
+    const sameStep=[];
+    const seen=new Set([row.id]);
+    const add=(item,name)=>{if(seen.has(item.id)||item.turn!==row.turn||item.step!==row.step||row.turn===null)return;seen.add(item.id);sameStep.push({...item,toolName:name});};
+    for(const item of rows)if(item.kind==='tool')add(item,item.tool);
+    for(const [name,entry] of Object.entries(allTools??{}))for(const item of entry?.log??[])add(item,name);
+    sameStep.sort((a,b)=>a.start-b.start);
+    const model=rows.findLast(item=>item.kind==='model'&&item.turn===row.turn&&item.step===row.step);
+    const order=sameStep.filter(item=>item.start<row.start).length+1;
+    const kv=(label,value,mono)=>[h('dt',{key:label+':k'},label),h('dd',{key:label+':v',className:mono?'hv-mono':undefined},value)];
+    return h('div',{className:'pm-log-more'},
+      h('dl',{className:'pm-log-kv'},
+        kv(t('pmLogStatus'),h('span',{'data-status':row.status,className:'pm-log-status'},`${symbols[row.status]??'?'} ${statusText(row.status)}`)),
+        kv(t('pmLogAction'),actionText(row.action??row.label,t)),
+        row.detail&&kv(t('pmLogTarget'),row.detail,true),
+        kv(t('pmLogStart'),exact(row.start),true),
+        kv(t('pmLogEnd'),row.end===null||row.end===undefined?t('running'):exact(row.end),true),
+        kv(t('pmLogDur'),row.end===null||row.end===undefined?`${formatTime(Date.now()-row.start)} · ${t('running')}`:formatTime(row.end-row.start),true),
+        kv(t('pmLogWhere'),`${t('turn')} ${row.turn??'—'} · ${t('step')} ${row.step??'—'}${sameStep.length?` · ${t('pmLogOrder').replace('{n}',String(order)).replace('{m}',String(sameStep.length+1))}`:''}`),
+        model&&kv(t('pmLogModel'),`${statusText(model.status)}${model.end!==null&&model.end!==undefined?' · '+formatTime(model.end-model.start):''}`),
+        kv(t('pmLogId'),row.id,true)),
+      h('div',{className:'pm-log-sub'},t('pmLogSame'),h('span',{className:'hv-n'},sameStep.length)),
+      sameStep.length?h('ul',{className:'pm-log-same'},sameStep.map(item=>h('li',{key:item.id,'data-status':item.status},
+        h('span',{'aria-hidden':true},symbols[item.status]??'?'),
+        h('span',{className:'hv-mono pm-log-same-tool'},item.toolName??t('pmOther')),
+        h('span',{className:'pm-log-same-what'},`${actionText(item.action??item.label,t)}${item.detail?' · '+item.detail:''}`),
+        h('span',{className:'pm-log-time'},item.end!==null&&item.end!==undefined?formatTime(item.end-item.start):t('running'))))):h('p',{className:'pm-log-none'},t('pmLogAlone')),
+      h('p',{className:'pm-log-note'},t('pmLogPrivacy')));
+  }
   function MapPanel({useProjection,useTabInfo,sessionId,ctx}){
     const t=useLanguage(ctx),state=useProjection('harnessMap'),pressure=useProjection('contextPressure');
     const info=useTabInfo();
     const [filter,setFilter]=React.useState('all');
-    React.useEffect(()=>setFilter('all'),[sessionId]);
+    const [focusPlugin,setFocusPlugin]=React.useState(null);
+    const [view,setViewState]=React.useState(lastView);const setView=value=>{lastView=value;setViewState(value);};
+    const [selected,setSelected]=React.useState(null);
+    const [harnessFocus,setHarnessFocus]=React.useState(null);
+    const [selectedTool,setSelectedTool]=React.useState(undefined);
+    const choosePlugin=key=>{setSelected(key);setSelectedTool(undefined);};
+    React.useEffect(()=>{setFilter('all');setSelected(null);setSelectedTool(undefined);},[sessionId]);
     const [reduced,setReduced]=React.useState(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const [documentVisible,setDocumentVisible]=React.useState(()=>!document.hidden);
     React.useEffect(()=>{const media=window.matchMedia('(prefers-reduced-motion: reduce)');const change=()=>setReduced(media.matches);media.addEventListener('change',change);return()=>media.removeEventListener('change',change);},[]);
@@ -847,28 +1747,82 @@ function patchSvg(container, markup) {
     const baseline=React.useRef(null);
     const board=React.useMemo(()=>boardFrom(state,pressure),[state,pressure]);
     const drawing=React.useMemo(()=>{
+      if(view!=='stations')return null;
       const now=Date.now();
       const prior=baseline.current?.sessionId===sessionId?baseline.current.value:null;
       const frame=presentationBoard(board,prior,now,visible);
       baseline.current={sessionId,value:frame.previous};
       const names=Object.fromEntries(lot.STATIONS.map(station=>[station.id,t(station.id==='web'?'network':station.id).replace(/[<>&"]/g,char=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[char]))]));
       return lot.drawMap(frame.display,now,{theme:'dark',background:'transparent',colors:{ground:'var(--dsw-alias-bg-base)',raised:'var(--dsw-alias-bg-layer-1)',line:'var(--dsw-alias-border-l2)',spoke:'var(--dsw-alias-border-l1)',bone:'var(--dsw-alias-label-primary)',ash:'var(--dsw-alias-label-secondary)',dim:'var(--dsw-alias-label-secondary)',accent:'#4d6bfe',hot:'#4d6bfe',red:'var(--dsw-alias-state-error-primary)',mem:'#4d6bfe',memHot:'#4d6bfe',trail:'var(--dsw-alias-label-secondary)'},layout:'you-top',core:'HARNESS',motion:!reduced&&visible?'full':'reduced',contextCost:false,t:{stations:names}});
-    },[board,sessionId,visible,reduced,t]);
+    },[board,sessionId,visible,reduced,t,view]);
     const rows=state?.rows??[],running=rows.filter(row=>row.status==='running');
+    const [inventory,reloadInventory]=useInventory(ctx,visible&&view!=='harness');
+    const graph=React.useMemo(()=>pluginGraph(inventory.snapshot,rows,state?.tools??null),[inventory.snapshot,rows,state?.tools]);
+    const badges=React.useMemo(()=>inventory.snapshot?mapPlugins(inventory.snapshot,rows,2,state?.tools??null):null,[inventory.snapshot,rows,state?.tools]);
+    const openPlugin=(station,key)=>{setFilter(station);setFocusPlugin(key);};
     const entries=feedEntries(rows,state?.model?.name,t('step'),value=>actionText(value,t));
     const now=nowLine(entries,state?.model?.name,board.context,key=>t(key),t(state?'waiting':'unavailable'),count=>' '+t('andMore').replace('{count}',String(count)));
-    return h('section',{className:'hm-root','aria-label':t('title')},h('style',null,css+feedCss+detailCss+selectionCss+asciiCss),
-      h('header',{className:'hm-toolbar'},h('h2',{className:'hm-title'},t('title')),h('div',{className:'hm-tools'},h('span',{className:'hm-live'},'● ',t('live')))),
-      // Trusted, vendored pure renderer. Every dynamic text is escaped by upstream drawMap.
-      h(LiveSvg,{visible,markup:drawing,filter,onFilter:setFilter,t,label:`${t('title')} · ${running.length} ${t('active')} · ${board.context===undefined?t('noContext'):'≈'+Math.round(board.context)+'% '+t('context')}`}),
-      h('div',{className:'hm-now'},h('span',{className:'hm-now-what','aria-live':'polite',title:now.what},now.what),h('span',{className:'hm-now-meter',title:now.meter},now.meter)),
-      h('section',{className:'hm-feed','aria-label':t('recent')},h('div',{className:'hm-feed-controls'},h('span',{className:'hm-filter-caption','aria-live':'polite'},filter==='all'?t('all'):`${t('filter')}: ${t(filter)}`),h('button',{type:'button',className:'hm-button','aria-pressed':filter==='all',onClick:()=>setFilter('all')},t('all'))),h(LiveRows,{key:sessionId,entries:filter==='all'?entries:entries.filter(entry=>entry.station===filter),t}),filter!=='all'&&!entries.some(entry=>entry.station===filter)&&h('p',{className:'hm-sub'},t('noData'))),
-);
+    const views=['map','stations','harness'];
+    const nowBar=h('div',{className:'hm-now'},h('span',{className:'hm-now-what','aria-live':'polite',title:now.what},now.what),h('span',{className:'hm-now-meter',title:now.meter},now.meter));
+    let content;
+    if(view==='harness'){
+      content=h(HarnessPanel,{key:harnessFocus??'root',ctx,t,rows,totals:state?.tools??null,visible,focus:harnessFocus});
+    }else if(view==='stations'){
+      content=h(React.Fragment,null,
+        // Trusted, vendored pure renderer. Every dynamic text is escaped by upstream drawMap.
+        h(LiveSvg,{visible,markup:drawing,filter,onFilter:value=>{setFilter(value);setFocusPlugin(null);},badges,onPlugin:openPlugin,t,label:`${t('title')} · ${running.length} ${t('active')} · ${board.context===undefined?t('noContext'):'≈'+Math.round(board.context)+'% '+t('context')}`}),
+        nowBar,
+        filter!=='all'&&h(StationPlugins,{key:filter,ctx,t,station:filter,rows,totals:state?.tools??null,total:state?.counts?.[filter]??0,inventory,reload:reloadInventory,focus:focusPlugin}),
+        h('section',{className:'hm-feed','aria-label':t('recent')},h('div',{className:'hm-feed-controls'},h('span',{className:'hm-filter-caption','aria-live':'polite'},filter==='all'?t('all'):`${t('filter')}: ${t(filter)}`),h('button',{type:'button',className:'hm-button','aria-pressed':filter==='all',onClick:()=>setFilter('all')},t('all'))),h(LiveRows,{key:sessionId,entries:filter==='all'?entries:entries.filter(entry=>entry.station===filter),t}),filter!=='all'&&!entries.some(entry=>entry.station===filter)&&h('p',{className:'hm-sub'},t('noData'))));
+    }else{
+      const focusNode=selected?(graph.all??graph.nodes).find(node=>node.key===selected)??graph.nodes.find(node=>node.key===selected)??null:null;
+      const focusTool=focusNode&&selectedTool!==undefined?focusNode.tools.find(tool=>(tool.tool??null)===selectedTool)??null:null;
+      const names=focusTool?new Set([focusTool.tool]):focusNode?new Set((focusNode.group?focusNode.members.flatMap(member=>member.tools):focusNode.tools).map(tool=>tool.tool)):null;
+      const mapEntries=focusNode?feedEntries(rows.filter(row=>row.kind==='tool'&&names.has(row.tool??null)),state?.model?.name,t('step'),value=>actionText(value,t)):entries;
+      const liveModel=rows.findLast(row=>row.kind==='model'&&row.status==='running');
+      // A request is in flight from the user while the model works on the first step of its turn.
+      const request=!!liveModel&&!rows.some(row=>row.kind==='model'&&row.turn===liveModel.turn&&row.start<liveModel.start);
+      // The last plugin_manager call that changed which plugins run: the core pulses once for it, then the note fades.
+      const reconfigRow=[...rows,...(state?.tools?.plugin_manager?.log??[])].filter(row=>row.status==='success'&&RECONFIG_ACTIONS.has(row.action)&&row.end!==null&&row.end!==undefined).sort((a,b)=>b.end-a.end)[0];
+      const reconfig=reconfigRow&&Date.now()-reconfigRow.end<15000?reconfigRow:null;
+      const center={name:state?.model?.name??null,context:board.context,thinking:!!liveModel,request,turn:state?.cursor?.turn??null,reconfig};
+      content=h(React.Fragment,null,
+        h(PluginMap,{ctx,t,graph,selected:focusNode?.key??null,onSelect:choosePlugin,selectedTool:focusTool?(focusTool.tool??null):undefined,onSelectTool:setSelectedTool,center,reduced}),
+        nowBar,
+        focusTool?h(ToolFocus,{key:focusNode.key+':'+focusTool.tool,ctx,t,node:focusNode,tool:focusTool,rows,allTools:state?.tools??null,log:focusTool.tool?state?.tools?.[focusTool.tool]?.log:null,onBack:()=>setSelectedTool(undefined),onClose:()=>choosePlugin(null)})
+        :focusNode&&!focusNode.group&&h(PluginFocus,{key:focusNode.key,ctx,t,node:focusNode,onClose:()=>choosePlugin(null),onTool:setSelectedTool,onOpenHarness:key=>{setHarnessFocus(key);setView('harness');}}),
+        h('section',{className:'hm-feed','aria-label':t('recent')},h('div',{className:'hm-feed-controls'},h('span',{className:'hm-filter-caption','aria-live':'polite'},focusTool?`${t('pmFilter')}: ${focusTool.tool??t('pmOther')}`:focusNode?`${t('pmFilter')}: ${focusNode.group?t('pmGroup').replace('{n}',String(focusNode.members.length)):pmTitle(ctx,t,focusNode)}`:t('all')),focusNode&&h('button',{type:'button',className:'hm-button',onClick:()=>choosePlugin(null)},t('all'))),h(LiveRows,{key:sessionId+':'+(focusNode?.key??'all')+':'+(focusTool?.tool??''),entries:mapEntries,t})));
+    }
+    return h('section',{className:'hm-root','aria-label':t('title')},h('style',null,css+feedCss+detailCss+selectionCss+asciiCss+harnessCss),
+      h('header',{className:'hm-toolbar'},h('h2',{className:'hm-title'},t('title')),h('div',{className:'hm-tools'},h('div',{className:'hm-views',role:'group'},views.map(key=>h('button',{key,type:'button','aria-pressed':view===key,onClick:()=>{setHarnessFocus(null);setView(key);}},t(key==='map'?'viewMap':key==='stations'?'viewStations':'viewHarness')))),view!=='harness'&&h('span',{className:'hm-live'},'● ',t('live')))),
+      content);
   }
+  const dockCss=`.hm-launcher{display:inline-flex;margin:0}.hm-dock{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;font-weight:600;line-height:18px;cursor:pointer;transition:border-color .15s,background .15s}.hm-dock:hover{border-color:var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2,var(--dsw-alias-bg-layer-1))}.hm-dock:focus-visible{outline:2px solid #4d6bfe;outline-offset:1px}.hm-dock-icon{flex:none;fill:currentColor;stroke:currentColor;stroke-width:1.1;stroke-linecap:round}.hm-dock-icon path{fill:none;opacity:.6}.hm-dock-core{fill:none;stroke-width:1.4}.hm-dock[data-tone=run] .hm-dock-icon,.hm-dock[data-tone=think] .hm-dock-core{color:#4d6bfe;stroke:#4d6bfe}.hm-dock-chip{display:inline-flex;align-items:center;gap:5px;font-weight:500;font-size:11px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}.hm-dock-dot{width:7px;height:7px;border-radius:50%;background:#4d6bfe;animation:hm-dock-pulse 1.2s ease-in-out infinite}@keyframes hm-dock-pulse{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.hm-dock-dot{animation:none}}`;
   return{inject:['slots','locale','sidebarRightTabs','sidebarRight'],apply(ctx){
     ctx.effect(()=>ctx.locale.register(NS,dicts));const t=ctx.locale.bind(NS);
+    // Optional dependency: this sub-fiber runs only while remote.pluginInventory exists, so the map still loads without it.
+    ctx.inject(['remote','remote.pluginInventory'],sub=>{const api=sub.remote.pluginInventory;inventoryRemote={list:()=>api.list()};sub.effect(()=>()=>{inventoryRemote=null;});});
+    ctx.inject(['remote','remote.pluginManager'],sub=>{const api=sub.remote.pluginManager;bundleRemote={listBundles:()=>api.listBundles()};sub.effect(()=>()=>{bundleRemote=null;});});
     ctx.effect(()=>ctx.sidebarRightTabs.register({id:ID,kind:KIND,priority:'extension',title:()=>t('title'),guide:[{id:'map',order:25,title:()=>t('title'),description:()=>t('guide')}]}));
     ctx.slots.inject('sidebar.right.pane.tab',()=>ctx.slots.register({name:'sidebar.right.pane.tab',key:ID},props=>h(Boundary,{key:props.sessionId,message:t('failure')},h(MapPanel,{...props,ctx}))));
-    ctx.slots.inject('conversation.composer.dock',()=>ctx.slots.register({name:'conversation.composer.dock',id:'harness-map-launcher',order:25},function Launcher(){const t=useLanguage(ctx);return h('div',{className:'hm-launcher'},h('style',null,css+feedCss+detailCss+selectionCss+asciiCss),h('button',{type:'button',className:'hm-button',onClick:()=>ctx.sidebarRight.openTab(KIND)},'◎ ',t('open')));}));
+    ctx.slots.inject('conversation.composer.dock',()=>ctx.slots.register({name:'conversation.composer.dock',id:'harness-map-launcher',order:25},function Launcher(props){
+      // Dock pill in the style of the other composer chips: map glyph, name, and a live status chip.
+      const t=useLanguage(ctx);
+      const state=typeof props?.useProjection==='function'?props.useProjection('harnessMap'):null;
+      const rows=Array.isArray(state?.rows)?state.rows:[];
+      const running=rows.filter(row=>row.kind==='tool'&&row.status==='running').length;
+      const calls=state?.tools?Object.values(state.tools).reduce((sum,item)=>sum+(item?.calls??0),0):0;
+      const thinking=rows.some(row=>row.kind==='model'&&row.status==='running');
+      const tone=running>0?'run':thinking?'think':'idle';
+      return h('div',{className:'hm-launcher'},h('style',null,dockCss),
+        h('button',{type:'button',className:'hm-dock','data-tone':tone,title:t('open'),'aria-label':t('open'),onClick:()=>ctx.sidebarRight.openTab(KIND)},
+          h('svg',{className:'hm-dock-icon',viewBox:'0 0 16 16',width:15,height:15,'aria-hidden':true},
+            h('path',{d:'M8 8 L8 2.6 M8 8 L13 10.6 M8 8 L3 10.6'}),
+            h('circle',{cx:8,cy:8,r:2.4,className:'hm-dock-core'}),
+            h('circle',{cx:8,cy:2.2,r:1.5}),h('circle',{cx:13.4,cy:10.9,r:1.5}),h('circle',{cx:2.6,cy:10.9,r:1.5})),
+          h('span',{className:'hm-dock-name'},'Harness Map'),
+          running>0?h('span',{className:'hm-dock-chip'},h('span',{className:'hm-dock-dot'}),`${running} ${t('active')}`)
+          :calls>0?h('span',{className:'hm-dock-chip'},`${calls} ${t('hvCalls')}`):null));
+    }));
   }};
 }});

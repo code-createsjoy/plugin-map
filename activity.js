@@ -18,7 +18,7 @@ const object = value => value !== null && typeof value === 'object' && !Array.is
 const natural = value => Number.isSafeInteger(value) && value >= 0;
 const identity = value => typeof value === 'string' && value.length > 0 && value.length <= 512;
 export function initState() {
-  return { rows: [], counts: Object.fromEntries(STATIONS.map(key => [key, 0])), latestSkill: null, revision: 0, omitted: 0, edges: [], model: { name: null, provider: null }, cursor: { turn: null, step: null, attempt: 0 } };
+  return { rows: [], counts: Object.fromEntries(STATIONS.map(key => [key, 0])), latestSkill: null, revision: 0, omitted: 0, edges: [], model: { name: null, provider: null }, cursor: { turn: null, step: null, attempt: 0 }, tools: {} };
 }
 function timestamp(value) {
   if (typeof value === 'number' && Number.isFinite(value) && value >= 0) return value;
@@ -104,6 +104,9 @@ function toolAction(name, args, label) {
   if (name === 'read_image') return 'Read image';
   return Object.hasOwn(TOOLS, name) ? label : null;
 }
+// Only allowlisted tool names are retained (to link a row to the plugin that registers it); MCP tools fold to
+// one marker so server/tool names stay private, and unknown names are dropped.
+function safeToolName(value) { return typeof value !== 'string' ? null : Object.hasOwn(TOOLS, value) ? value : /^mcp__/.test(value) ? 'mcp__*' : null; }
 function toolInfo(name) {
   if (Object.hasOwn(TOOLS, name)) return TOOLS[name];
   // These are explicit tool namespaces, not inferred from command text.
@@ -126,14 +129,36 @@ function bounded(state, updates) {
 function edge(from, to, event, label, status = to.status) {
   return { id: `edge:${event.seq}:${label}:${from.id}:${to.id}`, from: from.id, to: to.id, fromStation: from.station, toStation: to.station, seq: event.seq, time: timestamp(event.time), status, label };
 }
+// Whole-session tool counters keyed by allowlisted tool name; unlike rows they are never trimmed.
+// Whole-session counters per tool, plus a short log of its latest calls. The log outlives the bounded rows, so a tool
+// called long ago still shows what its recent calls did. Entries carry only the safe action/detail the rows carry.
+export const TOOL_LOG = 15;
+function tally(tools, row, field) {
+  // `first` is the event seq of the tool's first call: the map keeps plugins in the order they were first used.
+  const prior = tools[row.tool] ?? { station: row.station, calls: 0, errors: 0, first: row.seq, log: [] };
+  return { ...tools, [row.tool]: { ...prior, [field]: prior[field] + 1 } };
+}
+function logEntry(row) {
+  return { id: row.id, status: row.status, action: row.action, detail: row.detail, start: row.start, end: row.end, turn: row.turn, step: row.step };
+}
+function logCall(tools, row) {
+  const prior = tools[row.tool];
+  return { ...tools, [row.tool]: { ...prior, log: [...(prior.log ?? []).filter(item => item.id !== row.id), logEntry(row)].slice(-TOOL_LOG) } };
+}
+function logSettle(tools, row) {
+  const prior = tools[row.tool];
+  if (!prior) return tools;
+  return { ...tools, [row.tool]: { ...prior, log: (prior.log ?? []).map(item => item.id === row.id ? logEntry(row) : item) } };
+}
 function start(state, row, event, parent, label = 'order') {
   if (state.rows.some(item => item.id === row.id)) return state;
   const edges = parent ? [...state.edges, edge(parent, row, event, label)] : state.edges;
-  return bounded(state, { rows: [...state.rows, row], edges, counts: { ...state.counts, [row.station]: state.counts[row.station] + 1 } });
+  const tools = row.tool ? logCall(tally(state.tools, row, 'calls'), row) : state.tools;
+  return bounded(state, { rows: [...state.rows, row], edges, tools, counts: { ...state.counts, [row.station]: state.counts[row.station] + 1 } });
 }
 function makeRow(event, station, label, kind, id, turn, step, detail = null, status = 'running') {
   const time = timestamp(event.time);
-  return { id, station, label, status, start: time, end: status === 'running' ? null : time, seq: event.seq, endSeq: status === 'running' ? null : event.seq, skill: null, turn, step, detail, kind, preview: null, action: kind === 'model' ? 'Processing model step' : null };
+  return { id, station, label, status, start: time, end: status === 'running' ? null : time, seq: event.seq, endSeq: status === 'running' ? null : event.seq, skill: null, turn, step, detail, kind, preview: null, action: kind === 'model' ? 'Processing model step' : null, tool: null };
 }
 function modelFor(state, turn, step, runningOnly = false) {
   return state.rows.findLast(row => row.kind === 'model' && row.turn === turn && row.step === step && (!runningOnly || row.status === 'running'));
@@ -143,7 +168,8 @@ function settle(state, id, status, event, updateSkill = false, resultEdge = fals
   if (!row) return state;
   const next = { ...row, status, end: Math.max(timestamp(event.time), row.start), endSeq: event.seq };
   const parent = resultEdge ? modelFor(state, row.turn, row.step) : null;
-  return bounded(state, { rows: state.rows.map(item => item === row ? next : item), latestSkill: updateSkill && status === 'success' && row.skill ? row.skill : state.latestSkill, edges: parent ? [...state.edges, edge(next, parent, event, 'result', status)] : state.edges });
+  const tools = row.tool ? logSettle(status === 'error' ? tally(state.tools, row, 'errors') : state.tools, next) : state.tools;
+  return bounded(state, { tools, rows: state.rows.map(item => item === row ? next : item), latestSkill: updateSkill && status === 'success' && row.skill ? row.skill : state.latestSkill, edges: parent ? [...state.edges, edge(next, parent, event, 'result', status)] : state.edges });
 }
 function finishKind(stream) {
   if (!Array.isArray(stream)) return 'unknown';
@@ -152,7 +178,7 @@ function finishKind(stream) {
   return kind === 'error' ? 'error' : kind === 'aborted' ? 'cancelled' : ['stop', 'tool-calls', 'max-tokens'].includes(kind) ? 'success' : 'unknown';
 }
 function validState(state) {
-  return object(state) && Array.isArray(state.rows) && Array.isArray(state.edges) && object(state.model) && object(state.cursor) && natural(state.cursor.attempt) && object(state.counts) && natural(state.revision) && natural(state.omitted) && STATIONS.every(key => natural(state.counts[key])) && state.rows.every(row => object(row) && typeof row.id === 'string' && STATIONS.includes(row.station) && (row.turn === null || natural(row.turn)) && (row.step === null || natural(row.step)));
+  return object(state) && Array.isArray(state.rows) && Array.isArray(state.edges) && object(state.model) && object(state.cursor) && natural(state.cursor.attempt) && object(state.counts) && object(state.tools) && natural(state.revision) && natural(state.omitted) && STATIONS.every(key => natural(state.counts[key])) && state.rows.every(row => object(row) && typeof row.id === 'string' && STATIONS.includes(row.station) && (row.turn === null || natural(row.turn)) && (row.step === null || natural(row.step)));
 }
 export function applyEvent(state, event) {
   if (!validState(state) || !object(event) || typeof event.type !== 'string' || !natural(event.seq) || !object(event.data) || timestamp(event.time) === null) return state;
@@ -193,7 +219,7 @@ export function applyEvent(state, event) {
     const [station, label] = toolInfo(data.name), args = parseArgs(data.arguments);
     const skill = data.name === 'skill' && SKILLS.has(args.name) ? args.name : null;
     const detail = station === 'files' ? safeBasename(args.file_path ?? args.path) : skill;
-    const row = { ...makeRow(event, station, label, 'tool', callKey(data.callId), data.turn, data.step, detail), skill, action: toolAction(data.name, args, label) };
+    const row = { ...makeRow(event, station, label, 'tool', callKey(data.callId), data.turn, data.step, detail), skill, action: toolAction(data.name, args, label), tool: safeToolName(data.name) };
     return start(state, row, event, modelFor(state, data.turn, data.step), 'dispatch');
   }
   if (event.type === 'tool/result') {

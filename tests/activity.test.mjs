@@ -81,7 +81,7 @@ test('privacy canaries from all event payload fields never enter retained state'
   assert.equal(state.rows[0].station, 'other');
   assert.equal(state.rows[0].label, 'Other');
   assert.equal(state.latestSkill, 'hf-build');
-  assert.deepEqual(Object.keys(state.rows[0]).sort(), ['action', 'detail', 'end', 'endSeq', 'id', 'kind', 'label', 'preview', 'seq', 'skill', 'start', 'station', 'status', 'step', 'turn']);
+  assert.deepEqual(Object.keys(state.rows[0]).sort(), ['action', 'detail', 'end', 'endSeq', 'id', 'kind', 'label', 'preview', 'seq', 'skill', 'start', 'station', 'status', 'step', 'tool', 'turn']);
 });
 
 test('tool actions describe read ranges and file operations without copied content', () => {
@@ -361,4 +361,22 @@ test('frozen valid state and event are supported', () => {
   assert.notEqual(next, state);
   assert.equal(state.rows.length, 0);
   assert.equal(next.rows.length, 1);
+});
+
+test('each tool keeps a short log of its latest calls after the rows roll off', () => {
+  let state = initState();
+  for (let i = 0; i < 20; i++) {
+    state = applyEvent(state, call('w' + i, 'write', JSON.stringify({file_path: `src/f${i}.ts`})));
+    state = applyEvent(state, result('w' + i, i === 19));
+  }
+  for (let i = 0; i < 80; i++) { state = applyEvent(state, call('r' + i)); state = applyEvent(state, result('r' + i)); }
+  assert.equal(state.rows.filter(row => row.tool === 'write').length, 0, 'the write rows rolled off');
+  const log = state.tools.write.log;
+  assert.equal(state.tools.write.calls, 20);
+  assert.equal(log.length, 15);
+  assert.equal(log.at(-1).detail, 'f19.ts');
+  assert.equal(log.at(-1).status, 'error');
+  assert.ok(log.every(item => item.end !== null));
+  assert.equal(JSON.stringify(log).includes('src/'), false, 'only the safe basename is kept');
+  assert.ok(stateSchema.safeParse(state).success);
 });

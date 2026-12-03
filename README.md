@@ -1,4 +1,4 @@
-# Harness Map 0.3 — port renderer lot-map gốc
+# Harness Map 0.6 — port renderer lot-map gốc
 
 Plugin hiển thị workflow trực tiếp trong panel DeepSeek Harness, lấy cảm hứng lot-map. Không sửa frontend/lõi DSH, không có HTML/iframe/server riêng. Mở bằng **Mở Harness Map** dưới khung nhập hoặc panel bên phải → dấu cộng → Harness Map.
 
@@ -11,6 +11,51 @@ Plugin hiển thị workflow trực tiếp trong panel DeepSeek Harness, lấy c
 - Dòng hiện tại cho biết model/tool, tên file rút gọn, bước/lượt, trạng thái và thời gian. Tên file nhạy cảm bị che; lệnh shell, prompt và nội dung file không hiển thị.
 - Luôn theo dõi live: không thanh trượt, không Inspecting history và không bấm dòng để đóng băng bản đồ. Hoạt động mới nhất ở trên, lượt đang chạy hiện nhãn running; phía dưới là danh sách16 dòng monospace theo feed lot-map gốc: ký hiệu, trạm, tên thao tác/file và thời gian căn phải; lượt thành công liên tiếp cùng trạm được gộp +N. Dòng chạy hiện running, lỗi đỏ, lượt đã xong mờ nhẹ; hoạt động chạy lâu không bị đẩy mất (tối đa nửa số dòng giữ chỗ, quá nhiều lượt được gộp). Mỗi trạm tròn là nút lọc feed (hỗ trợ chuột, Enter/Space): bấm một lần để lọc trạm, bấm lại hoặc Tất cả để bỏ lọc. Viền trạm chỉ rõ bộ lọc đang chọn, đổi phiên tự bỏ lọc. Map/current summary vẫn live toàn bộ, chỉ danh sách được lọc trước khi gộp dòng. Log có màu đang chạy/hoàn tất/lỗi/hủy/chưa rõ rõ ràng. Không có thao tác bấm khiến bản đồ dừng live. Renderer dùng mã lot-map gốc: pulse đuôi 800ms lúc bắt đầu, ripple 450ms khi tới trạm và pulse ngược khi nhận kết quả; bản0.3.1 thêm vệt sáng chờ lặp2,6s, chỉ ở trạm có hoạt động running (không sinh thêm sự kiện/bộ đếm). Nhánh đang chạy giữ sáng, đường vừa xong giữ3s rồi mờ2s; lỗi vẫn giữ badge theo lịch sử còn lưu. SVG được cập nhật từng phần để hạn chế reset animation; màu chuyển300ms và dòng mới xuất hiện350ms. Khi đang chạy, trạm có halo/vòng lan 1,4s, đồng hồ quanh nút và lõi thở nhanh 1,6s. Các nhịp này do SVG thực thi, không phụ thuộc timer đếm thời gian của danh sách.
 - Bỏ toàn bộ dải Most recently loaded skill. Skills chỉ còn là một trạm hoạt động trên bản đồ.
+
+## Chế độ Harness (0.6.0): khung → plugin → chi tiết
+
+Nút **Bản đồ / Harness** trên thanh công cụ chuyển sang chế độ quan sát chính harness DSH đang chạy, theo 3 cấp:
+
+1. **Khung harness**: tổng số plugin và số plugin theo trạng thái (đang chạy, đang chờ/nạp, lỗi, chưa mount, đã tắt), số mục Loader, danh sách agent preset (mặc định, lỗi). Plugin được chia theo tầng: plugin cục bộ `@local`, vòng lặp agent, nhà cung cấp model, tool & năng lực, phiên & log, giao diện client, API của Host, runtime Host, thử nghiệm, dịch vụ lõi. Mỗi thẻ tầng có thanh trạng thái và số lượt gọi/đang chạy trong phiên. Plugin lỗi được liệt kê riêng.
+2. **Tầng**: danh sách plugin của tầng, có ô lọc và sắp xếp theo: đang chạy, lỗi, số lượt gọi.
+3. **Plugin**: module, tầng, trạng thái, mô tả từ metadata gói, lỗi khởi động (nếu có), các mục Loader, các preset có chứa plugin (bật/tắt/có điều kiện kèm biểu thức), tool mà plugin đăng ký, và hoạt động trong phiên hiện tại (số lượt gọi, đang chạy, lỗi, lần gần nhất, 8 lượt gọi gần đây).
+
+Nguồn dữ liệu là Remote chỉ đọc `pluginInventory/list` của DSH, cùng API với Settings → Plugins. Dữ liệu là ảnh chụp tại một thời điểm: đọc khi mở, khi bấm Làm mới và mỗi 15 giây khi tab đang hiển thị. Chế độ này không bật/tắt hay cài plugin. Liên kết tool → plugin dùng bảng tĩnh đã đối chiếu với mã nguồn DSH 0.2.2-rc.5 (`harness.js`). Nếu nhiều plugin đang nạp cùng có thể đăng ký một tool (ví dụ `bash` và `bash-persistent`), plugin đang chạy được ưu tiên; nếu vẫn còn nhiều thì lượt gọi được tính cho từng plugin và có ghi chú. Dòng hoạt động chỉ giữ tên tool nằm trong danh sách đã biết; mọi tool MCP gộp thành `mcp__*` để không lộ tên server. Plugin không có tool model (UI, service, ngữ cảnh) sẽ không có số lượt gọi. DSH không cung cấp dữ liệu hook/service theo từng plugin nên phần này chưa có.
+
+### Plugin ngay trên bản đồ (0.6.1)
+
+Bấm vào một trạm trên bản đồ (Files, Shell, Model…): danh sách hoạt động được lọc như trước, đồng thời ngay dưới bản đồ hiện bảng **Plugin ở trạm …**. Bảng có số sự kiện đã ghi nhận ở trạm và số đang chạy/hoàn tất/lỗi/hủy, rồi đến từng plugin gắn với trạm kèm số lượt gọi, số đang chạy, số lỗi và trạng thái từ Host. Bấm vào một plugin để mở đầy đủ chi tiết ngay tại chỗ. Plugin gắn với trạm theo hai cách: là chủ của tool đã được gọi ở trạm đó, hoặc nằm trong bảng gói triển khai trạm (`STATION_PACKAGES`, ví dụ LLM client cho Model, compaction cho Memory). Plugin không gọi tool thì hiện "chưa gọi", không tự bịa số lượt. Lượt gọi tool không gắn được với plugin đang nạp sẽ được đếm và ghi chú riêng.
+
+### Icon plugin trên bản đồ (0.6.4)
+
+Bản đồ chỉ hiện plugin **đã thực sự được gọi trong phiên**; plugin chỉ đang nạp mà chưa dùng thì không được vẽ. Mỗi trạm có tối đa 2 icon, ghi tên ngắn kèm số lượt gọi (ví dụ `fs 155`, `pwsh 47`); nếu có thêm plugin được dùng thì gộp thành `+N`. Viền xanh lá là đang chạy, viền đỏ là lỗi; icon nhấp nháy khi có lượt gọi đang chạy. Bấm icon để mở chi tiết plugin ngay dưới bản đồ. Bảng của trạm mặc định cũng chỉ liệt kê plugin đã dùng; nút "Hiện thêm N plugin chưa được dùng" cho xem phần còn lại (kể cả plugin lỗi). Trạm Model, Memory, Ngữ cảnh và You thường không có icon, vì DSH không ghi request model hay context thuộc plugin nào.
+
+### Bản đồ plugin (0.7.0)
+
+Chế độ **Bản đồ** (mặc định) giờ đặt **harness ở giữa**: vòng tròn trung tâm hiện tên model, lượng context đã dùng, và nhịp "đang suy nghĩ" khi model đang chạy. Mỗi **plugin được dùng trong phiên** là một nút nối vào harness:
+
+- Dây đang chạy có dòng chảy và chấm sáng đi từ harness tới plugin (tắt khi hệ thống bật giảm chuyển động); nút đang chạy có quầng sáng; plugin có lỗi có viền đỏ và số lỗi.
+- **Bấm vào plugin**: các tool nó đã gọi tỏa ra thành nút con (tool đang chạy nhấp nháy), bên dưới mở bảng tool (thanh theo số lượt gọi) và **việc đã làm**, feed live chỉ còn các bước của plugin đó; "Xem đầy đủ thông tin plugin" mở tab Harness ngay tại plugin.
+- Tối đa 10 plugin trên bản đồ, phần còn lại xem ở tab Harness. Không có danh sách plugin thì bảng tool → plugin tĩnh vẫn đặt được các tool.
+
+Bản đồ trạm cũ vẫn ở chế độ **Trạm**.
+
+### Harness của bạn (0.6.7)
+
+Tab **Harness** giờ mở ở **harness của bạn**: DSH cộng với bộ plugin mà profile của bạn chọn, không phải toàn bộ plugin DSH.
+
+1. **Harness của bạn:** các plugin đang được gọi trong phiên, plugin lỗi, và các thành phần: bundle của bạn (`@local/*`), bundle DSH tùy chọn mà profile đã chọn, agent preset mặc định hoặc đang chạy. Nền DSH (`dsh-base`, `dsh-web-app`) và các preset khác chỉ hiện dạng nút nhỏ.
+2. **Thành phần:** danh sách plugin của bundle hay preset đó (plugin được gọi lên đầu), kèm phiên bản, nguồn cài và số mục có sẵn mà bundle thay đổi. Trạng thái là trạng thái *trong thành phần đó*.
+3. **Chi tiết plugin:** như trước.
+
+Danh sách bundle đọc từ `pluginManager/listBundles` (chỉ đọc, chỉ khi DSH bật quản lý plugin); nếu không đọc được thì chỉ hiện agent preset. Toàn bộ plugin DSH theo tầng vẫn xem được qua nút "Xem tất cả plugin của DSH".
+
+### Ý nghĩa và độ chính xác của số liệu (0.6.6)
+
+- **Lấy nguyên từ DSH:** Mục Loader; trạng thái từng plugin (đã nạp, đang chờ, lỗi, chưa mount, tắt); lỗi khởi động; danh sách preset và số plugin trong mỗi preset. Tất cả đọc từ `pluginInventory/list` tại thời điểm chụp, có thể trễ tới 15 giây.
+- **Tính từ dữ liệu DSH:** Tổng plugin = số module khác nhau trong Loader + số module chỉ có trong preset. Trạng thái của plugin lấy trạng thái "xấu nhất" trên mọi vị trí (lỗi > đang nạp/chờ > đã nạp > chưa mount > tắt).
+- **Quy ước của Harness Map (ước lượng):** Tầng là cách nhóm theo tên package, không phải phân loại của DSH. Liên kết tool → plugin dùng bảng tĩnh đối chiếu với mã nguồn DSH 0.2.2-rc.5.
+- **Số lượt gọi và số lỗi:** đếm cộng dồn theo từng tool cho cả phiên, kể từ khi projection bắt đầu, không bị giới hạn bởi số dòng còn lưu. Số đang chạy, lần gọi gần nhất và các lượt gọi gần đây lấy từ các dòng còn lưu. Khi một tool có nhiều plugin đang nạp cùng có thể cung cấp, lượt gọi được tính cho từng plugin (có ghi chú).
 
 ## Hiểu đúng luồng
 

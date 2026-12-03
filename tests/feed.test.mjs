@@ -85,5 +85,5 @@ test('compact native feed has one-line columns, full label tooltip, no old metad
   assert.match(template,/'aria-pressed':filter===key/);
   assert.match(template,/onFilter\(filter===key\?'all':key\)/);
   assert.match(template,/entries\.filter\(entry=>entry\.station===filter\)/);
-  assert.match(template,/React\.useEffect\(\(\)=>setFilter\('all'\),\[sessionId\]\)/);
+  assert.match(template,/React\.useEffect\(\(\)=>\{setFilter\('all'\);setSelected\(null\);setSelectedTool\(undefined\);\},\[sessionId\]\)/);
 });
