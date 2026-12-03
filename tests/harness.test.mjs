@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {harnessModel, layerOf, toolOwners, mapPlugins, badgeLabels, pluginGraph, graphLayout, branchItems, GRAPH, CONTROL_TOOLS, CONTROL_NAMES} from '../harness.js';
+import {harnessModel, layerOf, toolOwners, mapPlugins, badgeLabels, pluginGraph, treeLayout, harnessActivity, jobOf, branchItems, TREE, GRAPH, CONTROL_TOOLS, CONTROL_NAMES} from '../harness.js';
 import {initState, applyEvent} from '../activity.js';
 
 const D = name => `@deepseek-ai/${name}`;
@@ -331,16 +331,17 @@ test('plugin graph: used plugins around the harness, tools grouped under their p
   assert.equal(graph.total, 3);
   // Without the inventory the static owner table still places the tools.
   assert.equal(pluginGraph(null, state.rows, state.tools).nodes.find(node => node.key === D('dsh-tool-fs')).calls, 1);
-  const layout = graphLayout(graph.nodes, D('dsh-tool-fs'));
-  assert.equal(layout.placed.length, 3);
-  assert.deepEqual(layout.tools.map(item => [item.kind, item.target ? item.file.name : item.tool.tool]), [['tool', 'read']], 'files a tool touched are not drawn on the map');
+  const layout = treeLayout(graph.nodes, [], D('dsh-tool-fs'));
+  assert.equal(layout.rows.filter(row => row.type === 'plugin').length, 3);
+  assert.deepEqual(layout.rows.filter(row => row.type === 'item').map(item => [item.kind, item.target ? item.file.name : item.tool.tool]), [['tool', 'read']], 'files a tool touched are not drawn on the map');
   assert.equal(layout.focus.node.key, D('dsh-tool-fs'));
-  const still = graphLayout(graph.nodes, null);
-  assert.deepEqual(layout.viewBox, still.viewBox, 'selecting a plugin never rescales the map');
-  assert.deepEqual(layout.placed.map(item => [item.x, item.y]), still.placed.map(item => [item.x, item.y]), 'plugins keep their places when one is selected');
-  for (const other of layout.placed.filter(item => item !== layout.focus)) for (const tool of layout.tools) assert.ok(tool.left > other.x + 32 || tool.left + tool.width < other.x - 32 || tool.bottom < other.y - GRAPH.node || tool.top > other.y + GRAPH.node + 30, 'tools never cover another plugin');
-  const vb = layout.viewBox;
-  for (const item of layout.tools) assert.ok(item.left >= vb.x && item.left + item.width <= vb.x + vb.w && item.top >= vb.y && item.bottom <= vb.y + vb.h, 'tools fit the fixed view box');
+  const still = treeLayout(graph.nodes, [], null);
+  assert.equal(layout.width, still.width, 'opening a plugin never rescales the tree: the width is fixed');
+  const fsRow = layout.rows.find(row => row.key === D('dsh-tool-fs')), read = layout.rows.find(row => row.type === 'item');
+  assert.ok(read.y > Math.max(...layout.rows.filter(row => row.type === 'plugin').map(row => row.y)), 'its tools hang one level below the plugins');
+  assert.ok(Math.abs(read.x - fsRow.x) <= (TREE.w - 2 * TREE.side) / TREE.perRow / 2 + 0.5, 'a single tool sits under its plugin, on the nearest slot');
+  const plugins = layout.rows.filter(row => row.type === 'plugin');
+  assert.ok(new Set(plugins.map(row => row.y)).size === 1 && new Set(plugins.map(row => row.x)).size === 3, 'plugins spread out side by side in one row');
 });
 
 test('work map: harness in the centre, clicking a plugin shows its tools, work and filtered feed', async () => {
@@ -374,9 +375,17 @@ test('work map: harness in the centre, clicking a plugin shows its tools, work a
   assert.equal(find(tree, node => node.props?.className === 'pm-core').length, 1);
   assert.equal(find(tree, node => node.props?.className === 'hm-map-wrap').length, 0, 'station map only in the Stations view');
   const nodes = find(tree, node => node.props?.className === 'pm-node');
-  assert.equal(nodes.length, 3);
+  assert.equal(nodes.length, 3, 'one node per plugin called');
+  const jobs = find(tree, node => node.props?.className === 'pm-node pm-job');
+  assert.deepEqual(jobs.map(node => node.props['aria-label'].split(' · ')[0]), ['Gọi model', 'Nạp ngữ cảnh', 'Nén ngữ cảnh', 'Gọi lại model'], 'the jobs the harness does itself have their own tier');
+  assert.deepEqual(find(tree, node => node.props?.className === 'pm-tier').map(node => node.props['data-tier']), ['user', 'core', 'jobs', 'plugins'], 'four tiers, top-down');
+  assert.match(textOf(tree), /1 · Người dùng/);
+  assert.match(textOf(tree), /3 · Việc không dùng plugin/);
+  assert.match(textOf(tree), /4 · Plugin đã gọi · 3/);
   assert.equal(find(tree, node => node.props?.className === 'pm-orbit' || node.props?.className === 'pm-core-ctx').length, 0, 'no decorations beyond plugins');
   assert.equal(find(tree, node => node.props?.className === 'pm-link' && node.props['data-running'] === true).length, 1, 'running plugins animate their link');
+  const core = find(tree, node => node.props?.className === 'pm-core')[0];
+  assert.match(core.props['aria-label'], /Đang chạy/, 'the harness says what it is doing now');
   assert.equal(find(tree, node => node.type === 'animateMotion').length, 0, 'reduced motion: no moving dots');
   assert.match(textOf(tree), /HARNESS/);
   const user = find(tree, node => node.props?.className === 'pm-user')[0];
@@ -389,12 +398,13 @@ test('work map: harness in the centre, clicking a plugin shows its tools, work a
   assert.equal(find(tree, node => node.props?.className === 'pm-tool').length, 1, 'its tools fan out, without the files they touched');
   const spine = find(tree, node => node.props?.className === 'pm-link pm-wire')[0];
   assert.ok(spine, 'the tools are wired to the selected plugin');
-  const [mx, my] = spine.props.d.slice(1).split(' ')[0].split(',').map(Number);
   const at = fsNode.props.transform.match(/translate\(([-\d.]+),([-\d.]+)\)/).slice(1).map(Number);
-  assert.ok(Math.abs(Math.hypot(mx - at[0], my - at[1]) - GRAPH.node) < 0.3, 'each branch leaves the rim of that plugin');
+  const [mx, my] = spine.props.d.slice(1).split(' ')[0].split(',').map(Number);
+  assert.ok(Math.abs(mx - at[0]) < 0.1, 'each branch leaves from under that plugin');
+  assert.ok(Math.abs(my - (at[1] + TREE.r1 + 28 + TREE.foot)) < 0.2, 'below the plugin, its labels and its kind');
   assert.match(spine.props.d, / C/, 'branches are curves');
   const pill = find(tree, node => node.props?.className === 'pm-tool')[0].props.transform.match(/translate\(([-\d.]+),([-\d.]+)\)/).slice(1).map(Number);
-  assert.ok(Math.hypot(pill[0] - at[0], pill[1] - at[1]) < 120, 'tools sit beside the plugin');
+  assert.ok(pill[1] > at[1], 'tools hang under the plugin');
   const focus = find(tree, node => node.props?.className === 'hv pm-focus')[0];
   const text = textOf(focus);
   assert.match(text, /@deepseek-ai\/dsh-tool-fs/);
@@ -445,19 +455,50 @@ test('work map: harness in the centre, clicking a plugin shows its tools, work a
   delete globalThis.window; delete globalThis.document;
 });
 
-test('plugin map frame is fixed: every selection of every ring size fits without rescaling', () => {
+test('work tree: fixed width, rows never overlap and every branch reaches its node', () => {
   const names = ['plugin_manager', 'cordis_inspect_query', 'read', 'web_search', 'apply_patch', 'grep'];
-  const vb = GRAPH.view;
-  for (let count = 1; count <= 6; count++) for (const tools of [1, 3, 5, 6]) {
-    const nodes = Array.from({length: count}, (_, i) => ({key: 'p' + i, tools: names.slice(0, tools).map((tool, k) => ({tool, calls: [16, 999, 151, 3, 12, 7][k], targetKind: 'skill', files: k % 2 ? [] : [{name: 'live-client.template', calls: 9, running: 0, errors: 0, last: 2}, {name: 'harness.js', calls: 3, running: 1, errors: 0, last: 1}]}))}));
-    for (const node of nodes) {
-      const layout = graphLayout(nodes, node.key);
-      assert.deepEqual(layout.viewBox, vb);
-      for (const item of layout.tools) assert.ok(item.left >= vb.x && item.left + item.width <= vb.x + vb.w && item.top >= vb.y && item.bottom <= vb.y + vb.h, `fits: ${count} plugins, ${tools} tools, ${node.key}`);
-      for (const other of layout.placed.filter(item => item !== layout.focus)) for (const item of layout.tools)
-        assert.ok(item.left > other.x + 32 || item.left + item.width < other.x - 32 || item.bottom < other.y - GRAPH.node || item.top > other.y + GRAPH.node + 30, `no cover: ${count}/${tools}/${node.key}`);
+  const jobs = harnessActivity([], 0).jobs;
+  for (let count = 1; count <= 10; count++) for (const tools of [1, 3, 6]) {
+    const nodes = Array.from({length: count}, (_, i) => ({key: 'p' + i, calls: 3, running: 0, tools: names.slice(0, tools).map((tool, k) => ({tool, calls: [16, 999, 151, 3, 12, 7][k], targetKind: 'skill', files: k % 2 ? [] : [{name: 'hf-plan', calls: 9, running: 0, errors: 0, last: 2}]}))}));
+    for (const key of [null, ...nodes.map(node => node.key)]) {
+      const layout = treeLayout(nodes, jobs, key);
+      assert.equal(layout.width, TREE.w);
+      const drawn = layout.rows.filter(row => row.type !== 'more');
+      for (const a of drawn) {
+        assert.ok(a.x - TREE.slot / 2 >= 0 && a.x + TREE.slot / 2 <= TREE.w, `inside the width: ${a.key}`);
+        for (const b of drawn) if (a !== b) assert.ok(Math.abs(a.y - b.y) < 1 ? Math.abs(a.x - b.x) >= TREE.slot - 0.5 : Math.abs(a.y - b.y) >= 40, `apart: ${count}/${tools}/${key} ${a.key} ${b.key}`);
+      }
+      assert.ok(layout.height >= Math.max(...drawn.map(row => row.y)) + TREE.r1 + 24, 'the tree holds its last row and its labels');
+      for (let i = 1; i < layout.tiers.length; i++) assert.ok(layout.tiers[i].top > layout.tiers[i - 1].bottom, 'tiers never overlap');
+      for (const row of layout.rows.filter(row => row.type !== 'more')) {
+        const tier = layout.tiers.find(item => item.key === (row.type === 'job' ? 'jobs' : 'plugins'));
+        assert.ok(row.y - row.r >= tier.top + TREE.head - 2 && row.y + row.r <= tier.bottom, `${row.key} stays in its tier`);
+      }
+      for (const row of layout.rows.filter(row => row.type !== 'more')) {
+        const wire = layout.wires.find(item => item.d.endsWith(` ${row.x.toFixed(1)},${(row.y - row.r).toFixed(1)}`));
+        assert.ok(wire, `a branch ends at ${row.key}`);
+      }
     }
   }
+});
+
+test('harness activity: says what the harness does when no plugin runs', () => {
+  const row = (extra) => ({id: 'x' + Math.random(), status: 'success', start: 0, end: 10, seq: 1, turn: 2, step: 1, ...extra});
+  assert.equal(harnessActivity([], 0).phase, 'idle');
+  assert.deepEqual(harnessActivity([], 0).jobs.map(job => job.key), ['model', 'context', 'memory', 'retry'], 'all four harness jobs, even before they happen (the trunk runs between them)');
+  const model = harnessActivity([row({kind: 'model', status: 'running', end: null, step: 3})], 100);
+  assert.equal(model.phase, 'model');
+  assert.equal(model.step, 3);
+  assert.equal(model.jobs[0].running, 1);
+  assert.equal(harnessActivity([row({kind: 'model', status: 'running'}), row({kind: 'tool', tool: 'read', status: 'running'})], 100).phase, 'tool');
+  assert.equal(harnessActivity([row({id: 'compaction:a', kind: 'context', station: 'memory', status: 'running'})], 100).phase, 'compact');
+  assert.equal(harnessActivity([row({kind: 'retry', status: 'running'})], 100).phase, 'retry');
+  const ctx = [row({kind: 'context', station: 'hooks', start: 1000})];
+  assert.equal(harnessActivity(ctx, 1500).phase, 'context', 'a fresh injection is live for a moment');
+  assert.equal(harnessActivity(ctx, 9000).phase, 'idle', 'then it fades');
+  assert.equal(harnessActivity([row({kind: 'tool', tool: 'read', end: 1000, seq: 5})], 1200).phase, 'handoff');
+  assert.equal(jobOf(row({kind: 'context', station: 'memory'})), 'memory');
+  assert.equal(jobOf(row({kind: 'tool'})), null, 'tools belong to plugins, not to the harness jobs');
 });
 
 test('plugin branches show skills and subagents it used', () => {
@@ -483,9 +524,9 @@ test('plugin places are stable: first-use order, and plugins past six fold into 
     assert.equal(group.group, true);
     assert.deepEqual(group.members.map(node => node.key), order.slice(5));
     assert.equal(busy.nodes.at(-1).running, 1, 'the group runs when one of its plugins runs');
-    const layout = graphLayout(graph.nodes, group.key);
-    assert.equal(layout.tools.every(item => item.kind === 'plugin'), true, 'opening the group fans out its plugins');
-    assert.equal(graphLayout(graph.nodes, group.members[0].key).focus.node.key, group.key, 'picking a member keeps the group open');
+    const layout = treeLayout(graph.nodes, [], group.key);
+    assert.equal(layout.rows.filter(row => row.type === 'item').every(item => item.kind === 'plugin'), true, 'opening the group lists its plugins');
+    assert.equal(treeLayout(graph.nodes, [], group.members[0].key).focus.node.key, group.key, 'picking a member keeps the group open');
   }
 });
 
@@ -499,4 +540,58 @@ test('control plugins (plugin manager, market, runtime inspector) are marked as 
   assert.equal(fs.control, false);
   assert.ok(CONTROL_TOOLS.has('cordis_inspect_query'));
   assert.equal(CONTROL_NAMES[manager.key], 'pmNameManager', 'shown by its role, not as "plugin manager"');
+});
+
+test('plugin tier: work plugins gathered by kind, control plugins in their own row, tools open under their row', () => {
+  const totals = {web_search: {station: 'network', calls: 3, errors: 0, first: 1, log: []}, skill: {station: 'skills', calls: 2, errors: 0, first: 2, log: []},
+    pwsh: {station: 'shell', calls: 47, errors: 0, first: 3, log: []}, read: {station: 'files', calls: 151, errors: 0, first: 4, log: []},
+    cordis_inspect_query: {station: 'hooks', calls: 8, errors: 0, first: 5, log: []}, grep: {station: 'files', calls: 4, errors: 3, first: 6, log: []},
+    todo_write: {station: 'you', calls: 3, errors: 0, first: 7, log: []}, plugin_manager: {station: 'hooks', calls: 16, errors: 0, first: 8, log: []}};
+  const graph = pluginGraph(null, [], totals, 10);
+  const skill = graph.nodes.find(node => node.tools.some(tool => tool.tool === 'skill'));
+  const layout = treeLayout(graph.nodes, [], skill.key);
+  const plugins = layout.rows.filter(row => row.type === 'plugin');
+  const work = plugins.filter(row => !row.node.control), control = plugins.filter(row => row.node.control);
+  assert.deepEqual([...new Set(work.map(row => row.category))], ['files', 'shell', 'web', 'skills', 'you'], 'kinds in a fixed order');
+  assert.equal(new Set(work.map(row => row.y)).size, 1, 'six work plugins share one row');
+  assert.equal(control.length, 2);
+  assert.ok(Math.min(...control.map(row => row.y)) > work[0].y, 'control plugins sit in their own row below');
+  assert.equal(layout.bands.length, 1);
+  assert.ok(layout.bands[0].top < Math.min(...control.map(row => row.y)) && layout.bands[0].bottom > Math.max(...control.map(row => row.y)));
+  assert.deepEqual(layout.groups.map(group => group.category), ['files', 'shell', 'web', 'skills', 'you']);
+  const files = work.filter(row => row.category === 'files');
+  const box = layout.groups.find(group => group.category === 'files');
+  assert.ok(files.every(row => row.x > box.x0 && row.x < box.x1 && box.y > row.y + TREE.r1), 'a kind rule spans its plugins, under them');
+  const items = layout.rows.filter(row => row.type === 'item');
+  assert.ok(items.length > 0 && items.every(item => item.y > work[0].y && item.y < Math.min(...control.map(row => row.y))), 'tools open right under their plugin row, above the rows after it');
+  for (const group of layout.groups) assert.ok(group.x1 < TREE.w / 2 || group.x0 > TREE.w / 2, 'the trunk runs between kinds, never through one');
+});
+
+test('many plugins of a kind fold behind a "+N" chip that opens in place; "+N tools" shows every tool', () => {
+  const node = (i, extra = {}) => ({key: 'f' + i, station: 'files', calls: 10 - i, running: 0, errors: 0, tools: [], ...extra});
+  const nodes = [0, 1, 2, 3, 4].map(i => node(i));
+  let layout = treeLayout(nodes, [], null);
+  assert.deepEqual(layout.rows.filter(row => row.type === 'plugin').map(row => row.key), ['f0', 'f1', 'f2'], 'the first three show');
+  const chip = layout.rows.find(row => row.type === 'chip');
+  assert.equal(chip.chip.hidden, 2);
+  assert.equal(chip.chip.calls, 7 + 6, 'the chip counts the calls it hides');
+  assert.equal(chip.category, 'files', 'the chip stays inside its kind');
+  assert.ok(layout.wires.some(wire => wire.key === 'p:' + chip.key));
+  layout = treeLayout(nodes, [], 'f4');
+  assert.ok(layout.rows.some(row => row.key === 'f4'), 'a selected plugin is never hidden');
+  layout = treeLayout([...nodes.slice(0, 4), node(4, {running: 1})], [], null);
+  assert.ok(layout.rows.some(row => row.key === 'f4'), 'nor a running one');
+  layout = treeLayout(nodes, [], null, {kinds: ['files']});
+  assert.equal(layout.rows.filter(row => row.type === 'plugin').length, 5, 'opened, the kind shows all');
+  assert.equal(layout.rows.find(row => row.type === 'chip').chip.open, true, 'and keeps a chip to close it');
+  const names = ['read', 'write', 'edit', 'glob', 'apply_patch', 'read_image', 'grep'];
+  const wide = {key: 'fs', station: 'files', calls: 9, running: 0, errors: 0, tools: names.map(tool => ({tool, calls: 1, running: 0, errors: 0, kind: 'tool', targetKind: 'file', files: []}))};
+  layout = treeLayout([wide], [], 'fs');
+  assert.equal(layout.rows.filter(row => row.type === 'item').length, GRAPH.maxTools);
+  assert.deepEqual(layout.rows.filter(row => row.type === 'more').map(row => [row.hidden, row.open]), [[3, false]]);
+  layout = treeLayout([wide], [], 'fs', {tools: true});
+  const items = layout.rows.filter(row => row.type === 'item');
+  assert.equal(items.length, 7, 'opened, every tool shows');
+  assert.equal(new Set(items.map(row => row.y)).size, 2, 'six to a row');
+  assert.deepEqual(layout.rows.filter(row => row.type === 'more').map(row => [row.hidden, row.open]), [[0, true]], 'with a link to show fewer');
 });

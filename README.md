@@ -38,6 +38,34 @@ Chế độ **Bản đồ** (mặc định) giờ đặt **harness ở giữa**:
 - **Bấm vào plugin**: các tool nó đã gọi tỏa ra thành nút con (tool đang chạy nhấp nháy), bên dưới mở bảng tool (thanh theo số lượt gọi) và **việc đã làm**, feed live chỉ còn các bước của plugin đó; "Xem đầy đủ thông tin plugin" mở tab Harness ngay tại plugin.
 - Tối đa 10 plugin trên bản đồ, phần còn lại xem ở tab Harness. Không có danh sách plugin thì bảng tool → plugin tĩnh vẫn đặt được các tool.
 
+### Cây công việc của harness (0.9.0)
+
+Chế độ **Bản đồ** giờ là một cây tỏa từ trên xuống, chia 4 tầng, mỗi tầng nằm trong một khung có đánh số. Icon tròn và đường nối vẫn giữ như trước.
+
+```
+1 · Người dùng                     (Bạn)
+                                     │
+2 · Harness · model              (HARNESS) ▶ đang làm gì
+                       ┌────────┬────┴────┬────────┐
+3 · Việc không dùng plugin   Gọi model  Nạp ngữ cảnh  Nén ngữ cảnh  Gọi lại model
+                                     │   (trục chạy giữa các việc)
+4 · Plugin đã gọi · N   ┌ FILE ───────┐┌ SHELL ┐┌ WEB ┐┌ SKILL ┐┌ BẠN ┐
+                        │ fs fs-search ││ pwsh  ││ web ││ skill ││ todo│
+                        └──────────────┘└───────┘└─────┘└───┬───┘└─────┘
+                                       tool của plugin đang mở ─ skill → hf-plan
+                        ┊ Điều khiển harness · không làm task ┊
+                        ┊   Cấu hình plugin    Soi runtime    ┊
+```
+
+- Tầng plugin chia theo vai trò. Nhóm làm việc được gom theo loại (File, Shell, Web, Skill, Bạn, Khác), mỗi loại có một gạch mảnh kèm tên loại ngay dưới; trong cùng loại, plugin giữ thứ tự dùng lần đầu. Plugin chỉ cấu hình hoặc soi harness nằm riêng trong hàng nét đứt bên dưới.
+- Trục chính luôn chạy qua khe giữa hai loại, không cắt ngang khung nào khi có thể.
+- Khi số lượng tăng: không còn giới hạn tổng số plugin, plugin nào cũng nằm đúng loại của nó và hàng tự xuống dòng (6 mỗi hàng). Một loại có hơn 3 plugin chỉ hiện 3 plugin đầu (cùng plugin đang chọn hoặc đang chạy) và một nút **"+N"** nét đứt ngay trong loại đó. Bấm vào thì loại bung ra tại chỗ, bấm lại để thu gọn.
+- Plugin đang mở hiện 4 tool gọi nhiều nhất. Nếu còn, bấm **"+N tool · xem hết"** để hiện toàn bộ (6 mỗi hàng), rồi **"Thu gọn tool"** để quay lại.
+
+- Dòng bên cạnh harness cho biết harness đang làm gì: gọi model ở bước nào, chạy tool nào của plugin nào, nén ngữ cảnh, chờ gọi lại model, nạp ngữ cảnh, chuyển kết quả tool cho model, hoặc chờ yêu cầu tiếp theo của bạn.
+- Khi harness không gọi plugin nào, map vẫn cho thấy việc nó đang làm ở tầng **Việc không dùng plugin**; nhánh có lỗi ghi số lỗi (✕). Nhánh đang chạy sáng lên và có chấm chạy dọc đường nối. Bấm vào một việc để xem giải thích và lọc feed theo việc đó.
+- Bấm vào một plugin để các tool, skill và subagent của nó tỏa ra ở hàng dưới. Cây chỉ dài thêm xuống dưới, bề ngang cố định nên map không bị co giãn.
+
 Bản đồ trạm cũ vẫn ở chế độ **Trạm**.
 
 ### Harness của bạn (0.6.7)

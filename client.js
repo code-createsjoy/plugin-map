@@ -803,7 +803,7 @@ function patchSvg(container, markup) {
         edgeHint: 'Arrows show recorded dispatch, result and event order; they do not infer hidden dependencies.',
         privacy: 'File basenames may be shown. Contents, full paths, raw commands and prompts stay out of this map.',
         retry: 'Retry / resend', noData: 'No observed activity for this station.', failure: 'The map could not render. Close and reopen this tab.', guide: 'See requests, tools and workflow transitions in this session.',
-        viewMap: 'Work map', viewHarness: 'Harness', hvFrame: 'Harness frame', hvRefresh: 'Refresh', hvLoading: 'Reading harness inventory…', hvError: 'Could not read the plugin inventory from the Host.', hvRetry: 'Try again', hvUpdated: 'Snapshot', hvPlugins: 'plugins', hvLoader: 'Loader entries', hvPresets: 'Agent presets', hvDefault: 'default', hvBroken: 'broken', hvFailedList: 'Plugins needing attention', hvSearch: 'Filter plugins', hvEmpty: 'No plugin matches.', hvModule: 'Module', hvLayer: 'Layer', hvPhase: 'Phase', hvEntries: 'Loader entries', hvInPresets: 'Composed in presets', hvTools: 'Tools it registers', hvUsage: 'Activity in this session', hvCalls: 'calls', hvErrors: 'errors', hvLast: 'last', hvShared: 'Several loaded plugins can register this tool; the call is counted for each.', hvNoUsage: 'No tool call from this plugin observed in this session.', hvNoTools: 'No known model tool. It may provide services, UI or context instead.', hvDiagnostic: 'Startup diagnostic', hvConditional: 'conditional', hvEnabled: 'enabled', hvDisabledLabel: 'disabled', hvNotMounted: 'not in a live composition', hvSnapshotHint: 'Read-only snapshot of pluginInventory/list. It cannot enable, disable or install plugins.', hvRecent: 'Recent calls', viewStations: 'Stations', pmFilter: 'Plugin', pmToolsOf: 'Tools of {name}', pmOther: 'Other tools', pmHarness: 'Harness', pmThinking: 'model thinking…', pmIdle: 'waiting', pmAria: 'Plugin map: the harness and the plugins it used', pmMore: '+{n} more plugins (see Harness tab)', pmEmpty: 'No plugin called in this session yet', pmClose: 'Close', pmTools: 'Tools it called', pmWork: 'What it did', pmOpenDetail: 'Full plugin details →', pmYou: 'You', pmYouHint: 'Your request goes to the harness and its model', pmRequest: 'request sent…', pmModel: 'model', pmFileNow: 'working on it', pmKindTool: 'tool', pmKindFile: 'file', pmKindSkill: 'skill', pmKindTarget: 'target', pmKindAgent: 'subagent', pmKindPlugin: 'plugin', pmGroup: '+{n} plugins', pmControlHint: 'Control plugin: it changes the harness setup (turn plugins on or off, install or remove them) or inspects it. It does not call other plugins.', pmReconfig: 'reconfigured', pmNameManager: 'Plugin settings', pmNameMarket: 'Plugin market', pmNameInspect: 'Runtime inspector', pmGroupHint: '{n} more plugins used later in this session: open to see them', pmLogStatus: 'Status', pmLogAction: 'What it did', pmLogTarget: 'Target', pmLogStart: 'Started', pmLogEnd: 'Finished', pmLogDur: 'Duration', pmLogWhere: 'Where', pmLogOrder: 'call {n} of {m} in this step', pmLogModel: 'Model step', pmLogId: 'Call id', pmLogSame: 'Other calls in the same step', pmLogAlone: 'This was the only tool call in its step.', pmLogPrivacy: 'Arguments and results are not recorded: only the action summary and file name are kept.', pmPickTool: 'Click a tool to see its log', pmToolLog: 'Call log', pmLogPartial: 'Showing the {n} most recent of {m} calls in this session', pmNoLog: 'No call of this tool is still in the recent log.', pmNeedRestart: 'The running Harness Map backend is an older version that keeps no per-tool log. Restart DeepSeek Harness to load it; the session is then rebuilt with logs.', pmOfPlugin: 'tool of', pmAvg: 'Avg time', pmStOk: 'done', pmStError: 'error', pmStOther: 'unknown', hvBack: 'Back', hvSharedTag: 'shared tool', hvWhere: 'Where it is loaded', hvUsedGroup: 'Called', hvIdleGroup: 'Not called yet', hvShowIdle: 'Show {n} plugins not called yet', hvStatInHarness: 'in harness', hvStatUsed: 'called', hvTagOwn: 'yours', hvTagDsh: 'DSH optional', hvMore: 'More', hvMine: 'Your harness', hvMineHow: 'DSH + {own} bundle(s) of yours + {dsh} optional DSH bundle(s) · default agent preset: {preset}', hvUsedNow: 'Used in this session', hvUsedNone: 'No tool calls in this session yet.', hvParts: 'Harness parts', hvBase: 'DSH base (shipped, not your choice)', hvOtherPresets: 'Other agent presets', hvAllDsh: 'All DSH plugins ({n}) →', hvAll: 'All DSH plugins', hvAllNote: 'Everything the DSH Host loads, not only your harness.', hvNoBundles: 'Bundle list unavailable (plugin management is off); showing agent presets only.', hvUsedOf: 'used', hvNotUsed: 'not used yet', hvLive: 'running in a session', hvSource: 'Source', hvOverrides: 'Changes {n} built-in row(s)', k_own: 'Your bundle', k_dsh: 'Optional DSH bundle', k_base: 'DSH base', k_preset: 'Agent preset', hvTotalHow: '{total} = {modules} distinct modules from {entries} Loader entries (repeated modules counted once) + {presetOnly} modules that only appear inside agent presets. Active = loaded and alive, not necessarily doing work now.', hvTotalHint: 'Non-group entries of the Host Loader', spUsed: 'plugins used', spNoneUsed: 'No plugin at this station has been called in this session yet.', spShowIdle: 'Show {count} more plugins not used yet', spHideIdle: 'Show only used plugins', spTitle: 'Plugins at {station}', spObserved: 'events observed', spNoCalls: 'no calls', spNone: 'No loaded plugin is linked to this station.', spUnattributed: '{count} retained tool calls here could not be linked to a loaded plugin.', spHint: 'Click a plugin for its full detail. Counts cover retained rows of this session at this station; status comes from the Host inventory.',
+        viewMap: 'Work map', pmKindMore: '{n} more', pmKindLess: 'show fewer', pmKindMoreHint: 'Show the {n} other plugins of this kind', pmToolsMore: '+{n} tools · show all', pmToolsLess: 'Show fewer tools', pmCatFiles: 'File', pmCatShell: 'Shell', pmCatWeb: 'Web', pmCatSkills: 'Skill', pmCatYou: 'You', pmCatOther: 'Other', pmControlBand: 'Harness control · not task work', pmTierUser: 'User', pmTierHarness: 'Harness · model', pmPhaseModel: 'Calling the model · step {s}', pmPhaseTool: 'Running {tool} · {plugin}', pmPhaseTools: 'Running {n} tools in parallel', pmPhaseCompact: 'Compacting the context', pmPhaseRetry: 'Waiting to retry the model', pmPhaseContext: 'Loading context for the model', pmPhaseHandoff: 'Handing tool results to the model', pmPhaseIdle: 'Waiting for your next request', pmJobs: 'Harness jobs, no plugin', pmPlugins: 'Plugins called', pmJobOwn: 'Done by the harness itself, no plugin', pmTimes: 'times', pmJobNone: 'not yet', pmJobModel: 'Model call', pmJobContext: 'Context loading', pmJobMemory: 'Context compaction', pmJobRetry: 'Model retry', pmJobModelHint: 'Each step the harness sends the context to the model and reads back its answer or the tools it asks for.', pmJobContextHint: 'The harness adds system, rules, time and skill context to what the model reads.', pmJobMemoryHint: 'When the context grows too long the harness compacts it into a summary so the session can go on.', pmJobRetryHint: 'When a model request fails the harness waits and sends it again.', viewHarness: 'Harness', hvFrame: 'Harness frame', hvRefresh: 'Refresh', hvLoading: 'Reading harness inventory…', hvError: 'Could not read the plugin inventory from the Host.', hvRetry: 'Try again', hvUpdated: 'Snapshot', hvPlugins: 'plugins', hvLoader: 'Loader entries', hvPresets: 'Agent presets', hvDefault: 'default', hvBroken: 'broken', hvFailedList: 'Plugins needing attention', hvSearch: 'Filter plugins', hvEmpty: 'No plugin matches.', hvModule: 'Module', hvLayer: 'Layer', hvPhase: 'Phase', hvEntries: 'Loader entries', hvInPresets: 'Composed in presets', hvTools: 'Tools it registers', hvUsage: 'Activity in this session', hvCalls: 'calls', hvErrors: 'errors', hvLast: 'last', hvShared: 'Several loaded plugins can register this tool; the call is counted for each.', hvNoUsage: 'No tool call from this plugin observed in this session.', hvNoTools: 'No known model tool. It may provide services, UI or context instead.', hvDiagnostic: 'Startup diagnostic', hvConditional: 'conditional', hvEnabled: 'enabled', hvDisabledLabel: 'disabled', hvNotMounted: 'not in a live composition', hvSnapshotHint: 'Read-only snapshot of pluginInventory/list. It cannot enable, disable or install plugins.', hvRecent: 'Recent calls', viewStations: 'Stations', pmFilter: 'Plugin', pmToolsOf: 'Tools of {name}', pmOther: 'Other tools', pmHarness: 'Harness', pmThinking: 'model thinking…', pmIdle: 'waiting', pmAria: 'Plugin map: the harness and the plugins it used', pmMore: '+{n} more plugins (see Harness tab)', pmEmpty: 'No plugin called in this session yet', pmClose: 'Close', pmTools: 'Tools it called', pmWork: 'What it did', pmOpenDetail: 'Full plugin details →', pmYou: 'You', pmYouHint: 'Your request goes to the harness and its model', pmRequest: 'request sent…', pmModel: 'model', pmFileNow: 'working on it', pmKindTool: 'tool', pmKindFile: 'file', pmKindSkill: 'skill', pmKindTarget: 'target', pmKindAgent: 'subagent', pmKindPlugin: 'plugin', pmGroup: '+{n} plugins', pmControlHint: 'Control plugin: it changes the harness setup (turn plugins on or off, install or remove them) or inspects it. It does not call other plugins.', pmReconfig: 'reconfigured', pmNameManager: 'Plugin settings', pmNameMarket: 'Plugin market', pmNameInspect: 'Runtime inspector', pmGroupHint: '{n} more plugins used later in this session: open to see them', pmLogStatus: 'Status', pmLogAction: 'What it did', pmLogTarget: 'Target', pmLogStart: 'Started', pmLogEnd: 'Finished', pmLogDur: 'Duration', pmLogWhere: 'Where', pmLogOrder: 'call {n} of {m} in this step', pmLogModel: 'Model step', pmLogId: 'Call id', pmLogSame: 'Other calls in the same step', pmLogAlone: 'This was the only tool call in its step.', pmLogPrivacy: 'Arguments and results are not recorded: only the action summary and file name are kept.', pmPickTool: 'Click a tool to see its log', pmToolLog: 'Call log', pmLogPartial: 'Showing the {n} most recent of {m} calls in this session', pmNoLog: 'No call of this tool is still in the recent log.', pmNeedRestart: 'The running Harness Map backend is an older version that keeps no per-tool log. Restart DeepSeek Harness to load it; the session is then rebuilt with logs.', pmOfPlugin: 'tool of', pmAvg: 'Avg time', pmStOk: 'done', pmStError: 'error', pmStOther: 'unknown', hvBack: 'Back', hvSharedTag: 'shared tool', hvWhere: 'Where it is loaded', hvUsedGroup: 'Called', hvIdleGroup: 'Not called yet', hvShowIdle: 'Show {n} plugins not called yet', hvStatInHarness: 'in harness', hvStatUsed: 'called', hvTagOwn: 'yours', hvTagDsh: 'DSH optional', hvMore: 'More', hvMine: 'Your harness', hvMineHow: 'DSH + {own} bundle(s) of yours + {dsh} optional DSH bundle(s) · default agent preset: {preset}', hvUsedNow: 'Used in this session', hvUsedNone: 'No tool calls in this session yet.', hvParts: 'Harness parts', hvBase: 'DSH base (shipped, not your choice)', hvOtherPresets: 'Other agent presets', hvAllDsh: 'All DSH plugins ({n}) →', hvAll: 'All DSH plugins', hvAllNote: 'Everything the DSH Host loads, not only your harness.', hvNoBundles: 'Bundle list unavailable (plugin management is off); showing agent presets only.', hvUsedOf: 'used', hvNotUsed: 'not used yet', hvLive: 'running in a session', hvSource: 'Source', hvOverrides: 'Changes {n} built-in row(s)', k_own: 'Your bundle', k_dsh: 'Optional DSH bundle', k_base: 'DSH base', k_preset: 'Agent preset', hvTotalHow: '{total} = {modules} distinct modules from {entries} Loader entries (repeated modules counted once) + {presetOnly} modules that only appear inside agent presets. Active = loaded and alive, not necessarily doing work now.', hvTotalHint: 'Non-group entries of the Host Loader', spUsed: 'plugins used', spNoneUsed: 'No plugin at this station has been called in this session yet.', spShowIdle: 'Show {count} more plugins not used yet', spHideIdle: 'Show only used plugins', spTitle: 'Plugins at {station}', spObserved: 'events observed', spNoCalls: 'no calls', spNone: 'No loaded plugin is linked to this station.', spUnattributed: '{count} retained tool calls here could not be linked to a loaded plugin.', spHint: 'Click a plugin for its full detail. Counts cover retained rows of this session at this station; status comes from the Host inventory.',
         ph_active: 'Active', ph_pending: 'Pending', ph_loading: 'Loading', ph_failed: 'Failed', ph_unloading: 'Unloading', ph_none: 'Not mounted', ph_disabled: 'Disabled',
         ly_local: 'Outside DSH', ly_agent: 'Agent loop', ly_llm: 'Model providers', ly_tools: 'Tools & capabilities', ly_session: 'Session & logs', ly_ui: 'Client UI', ly_api: 'Host API', ly_host: 'Host runtime', ly_experimental: 'Experimental', ly_core: 'Core services',
         ly_local_d: '@local bundles and any module not shipped as @deepseek-ai', ly_agent_d: 'Agent, subagents, prompts, compaction, goals', ly_llm_d: 'LLM clients, retry, token meter', ly_tools_d: 'Tools the model can call, MCP, skills', ly_session_d: 'Session storage, projections, telemetry', ly_ui_d: 'Panels and widgets in this window', ly_api_d: 'Remote controllers for the client', ly_host_d: 'Host server, runners, inventory', ly_experimental_d: 'Opt-in experimental features', ly_core_d: 'Storage, sandbox, settings, utilities',
@@ -820,7 +820,7 @@ function patchSvg(container, markup) {
         edgeHint: 'Mũi tên thể hiện dispatch, kết quả và thứ tự sự kiện đã ghi nhận; không suy đoán phụ thuộc ẩn.',
         privacy: 'Có thể hiện tên file; không đưa nội dung, đường dẫn đầy đủ, lệnh hay prompt vào bản đồ.',
         retry: 'Thử lại / gửi lại', noData: 'Chưa ghi nhận hoạt động ở trạm này.', failure: 'Không thể vẽ bản đồ. Hãy đóng tab rồi mở lại.', guide: 'Xem request, tool và đường đi workflow của phiên này.',
-        viewMap: 'Bản đồ', viewHarness: 'Harness', hvFrame: 'Khung harness', hvRefresh: 'Làm mới', hvLoading: 'Đang đọc danh sách plugin…', hvError: 'Không đọc được danh sách plugin từ Host.', hvRetry: 'Thử lại', hvUpdated: 'Ảnh chụp', hvPlugins: 'plugin', hvLoader: 'Mục Loader', hvPresets: 'Agent preset', hvDefault: 'mặc định', hvBroken: 'lỗi', hvFailedList: 'Plugin cần chú ý', hvSearch: 'Lọc plugin', hvEmpty: 'Không có plugin phù hợp.', hvModule: 'Module', hvLayer: 'Tầng', hvPhase: 'Trạng thái', hvEntries: 'Mục Loader', hvInPresets: 'Có trong preset', hvTools: 'Tool mà plugin đăng ký', hvUsage: 'Hoạt động trong phiên này', hvCalls: 'lượt gọi', hvErrors: 'lỗi', hvLast: 'gần nhất', hvShared: 'Có nhiều plugin đang nạp có thể đăng ký tool này; lượt gọi được tính cho từng plugin.', hvNoUsage: 'Chưa ghi nhận lượt gọi tool nào của plugin này trong phiên.', hvNoTools: 'Không có tool model đã biết. Plugin có thể cung cấp service, UI hoặc ngữ cảnh.', hvDiagnostic: 'Lỗi khởi động', hvConditional: 'có điều kiện', hvEnabled: 'bật', hvDisabledLabel: 'tắt', hvNotMounted: 'chưa nằm trong composition đang chạy', hvSnapshotHint: 'Ảnh chụp chỉ đọc từ pluginInventory/list. Không bật/tắt hay cài plugin.', hvRecent: 'Lượt gọi gần đây', viewStations: 'Trạm', pmFilter: 'Plugin', pmToolsOf: 'Tool của {name}', pmOther: 'Tool khác', pmHarness: 'Harness', pmThinking: 'model đang suy nghĩ…', pmIdle: 'đang chờ', pmAria: 'Bản đồ plugin: harness và các plugin nó đã dùng', pmMore: '+{n} plugin khác (xem tab Harness)', pmEmpty: 'Phiên này chưa gọi plugin nào', pmClose: 'Đóng', pmTools: 'Tool đã gọi', pmWork: 'Việc đã làm', pmOpenDetail: 'Xem đầy đủ thông tin plugin →', pmYou: 'Bạn', pmYouHint: 'Yêu cầu của bạn được gửi tới harness và model của nó', pmRequest: 'đang gửi yêu cầu…', pmModel: 'model', pmFileNow: 'đang xử lý', pmKindTool: 'tool', pmKindFile: 'file', pmKindSkill: 'skill', pmKindTarget: 'target', pmKindAgent: 'subagent', pmKindPlugin: 'plugin', pmGroup: '+{n} plugin', pmControlHint: 'Plugin điều khiển: thay đổi cấu hình harness (bật/tắt, cài/gỡ plugin) hoặc xem trạng thái runtime. Nó không gọi plugin khác.', pmReconfig: 'đã cấu hình lại', pmNameManager: 'Cấu hình plugin', pmNameMarket: 'Chợ plugin', pmNameInspect: 'Soi runtime', pmGroupHint: '{n} plugin khác được dùng sau trong phiên: bấm để xem', pmLogStatus: 'Trạng thái', pmLogAction: 'Việc đã làm', pmLogTarget: 'Đối tượng', pmLogStart: 'Bắt đầu', pmLogEnd: 'Kết thúc', pmLogDur: 'Thời gian chạy', pmLogWhere: 'Vị trí', pmLogOrder: 'lượt thứ {n}/{m} trong bước này', pmLogModel: 'Bước model', pmLogId: 'Mã lượt gọi', pmLogSame: 'Các lượt gọi khác cùng bước', pmLogAlone: 'Đây là lượt gọi tool duy nhất trong bước này.', pmLogPrivacy: 'Tham số và kết quả không được ghi lại: chỉ lưu tóm tắt việc làm và tên file.', pmPickTool: 'Bấm vào một tool để xem nhật ký của nó', pmToolLog: 'Nhật ký gọi', pmLogPartial: 'Hiện {n} lượt gần nhất trong {m} lượt gọi của phiên', pmNoLog: 'Không còn lượt gọi nào của tool này trong nhật ký gần đây.', pmNeedRestart: 'Phần chạy nền của Harness Map đang là bản cũ, chưa lưu nhật ký riêng cho từng tool. Hãy khởi động lại DeepSeek Harness để nạp bản mới; phiên sẽ được dựng lại kèm nhật ký.', pmOfPlugin: 'tool của', pmAvg: 'TB mỗi lượt', pmStOk: 'xong', pmStError: 'lỗi', pmStOther: 'không rõ', hvBack: 'Quay lại', hvSharedTag: 'tool dùng chung', hvWhere: 'Được nạp ở đâu', hvUsedGroup: 'Được gọi', hvIdleGroup: 'Chưa được gọi', hvShowIdle: 'Hiện {n} plugin chưa được gọi', hvStatInHarness: 'trong harness', hvStatUsed: 'được gọi', hvTagOwn: 'của bạn', hvTagDsh: 'DSH tùy chọn', hvMore: 'Khác', hvMine: 'Harness của bạn', hvMineHow: 'DSH + {own} bundle của bạn + {dsh} bundle DSH tùy chọn · agent preset mặc định: {preset}', hvUsedNow: 'Đang dùng trong phiên này', hvUsedNone: 'Phiên này chưa gọi tool nào.', hvParts: 'Thành phần harness', hvBase: 'Nền DSH (có sẵn, không phải bạn chọn)', hvOtherPresets: 'Agent preset khác', hvAllDsh: 'Xem tất cả plugin của DSH ({n}) →', hvAll: 'Tất cả plugin DSH', hvAllNote: 'Mọi thứ Host DSH nạp, không chỉ harness của bạn.', hvNoBundles: 'Không đọc được danh sách bundle (quản lý plugin đang tắt); chỉ hiện agent preset.', hvUsedOf: 'được gọi', hvNotUsed: 'chưa được gọi', hvLive: 'đang chạy trong phiên', hvSource: 'Nguồn', hvOverrides: 'Thay đổi {n} mục có sẵn', k_own: 'Bundle của bạn', k_dsh: 'Bundle DSH tùy chọn', k_base: 'Nền DSH', k_preset: 'Agent preset', hvTotalHow: '{total} = {modules} module khác nhau từ {entries} mục Loader (module lặp lại chỉ tính một lần) + {presetOnly} module chỉ có trong agent preset. Đã nạp = plugin đang active trong runtime, không có nghĩa là đang xử lý việc.', hvTotalHint: 'Các mục không phải nhóm trong Loader của Host', spUsed: 'plugin được dùng', spNoneUsed: 'Chưa có plugin nào ở trạm này được gọi trong phiên.', spShowIdle: 'Hiện thêm {count} plugin chưa được dùng', spHideIdle: 'Chỉ hiện plugin được dùng', spTitle: 'Plugin ở trạm {station}', spObserved: 'sự kiện đã ghi nhận', spNoCalls: 'chưa gọi', spNone: 'Không có plugin đang nạp nào gắn với trạm này.', spUnattributed: '{count} lượt gọi tool còn lưu ở trạm này không gắn được với plugin đang nạp.', spHint: 'Bấm vào plugin để xem đầy đủ chi tiết. Số lượt tính trên các dòng còn lưu của phiên tại trạm này; trạng thái lấy từ inventory của Host.',
+        viewMap: 'Bản đồ', pmKindMore: 'thêm {n}', pmKindLess: 'thu gọn', pmKindMoreHint: 'Hiện {n} plugin còn lại của loại này', pmToolsMore: '+{n} tool · xem hết', pmToolsLess: 'Thu gọn tool', pmCatFiles: 'File', pmCatShell: 'Shell', pmCatWeb: 'Web', pmCatSkills: 'Skill', pmCatYou: 'Bạn', pmCatOther: 'Khác', pmControlBand: 'Điều khiển harness · không làm task', pmTierUser: 'Người dùng', pmTierHarness: 'Harness · model', pmPhaseModel: 'Đang gọi model · bước {s}', pmPhaseTool: 'Đang chạy {tool} · {plugin}', pmPhaseTools: 'Đang chạy {n} tool song song', pmPhaseCompact: 'Đang nén ngữ cảnh', pmPhaseRetry: 'Chờ gọi lại model', pmPhaseContext: 'Đang nạp ngữ cảnh cho model', pmPhaseHandoff: 'Đang chuyển kết quả tool cho model', pmPhaseIdle: 'Chờ yêu cầu tiếp theo của bạn', pmJobs: 'Việc không dùng plugin', pmPlugins: 'Plugin đã gọi', pmJobOwn: 'Harness tự làm, không qua plugin', pmTimes: 'lần', pmJobNone: 'chưa có', pmJobModel: 'Gọi model', pmJobContext: 'Nạp ngữ cảnh', pmJobMemory: 'Nén ngữ cảnh', pmJobRetry: 'Gọi lại model', pmJobModelHint: 'Mỗi bước, harness gửi ngữ cảnh cho model rồi đọc lại câu trả lời hoặc các tool model yêu cầu.', pmJobContextHint: 'Harness chèn thêm ngữ cảnh hệ thống, quy tắc, thời gian và skill vào những gì model đọc.', pmJobMemoryHint: 'Khi ngữ cảnh quá dài, harness nén nó thành bản tóm tắt để phiên làm việc tiếp tục được.', pmJobRetryHint: 'Khi yêu cầu gửi model bị lỗi, harness chờ rồi gửi lại.', viewHarness: 'Harness', hvFrame: 'Khung harness', hvRefresh: 'Làm mới', hvLoading: 'Đang đọc danh sách plugin…', hvError: 'Không đọc được danh sách plugin từ Host.', hvRetry: 'Thử lại', hvUpdated: 'Ảnh chụp', hvPlugins: 'plugin', hvLoader: 'Mục Loader', hvPresets: 'Agent preset', hvDefault: 'mặc định', hvBroken: 'lỗi', hvFailedList: 'Plugin cần chú ý', hvSearch: 'Lọc plugin', hvEmpty: 'Không có plugin phù hợp.', hvModule: 'Module', hvLayer: 'Tầng', hvPhase: 'Trạng thái', hvEntries: 'Mục Loader', hvInPresets: 'Có trong preset', hvTools: 'Tool mà plugin đăng ký', hvUsage: 'Hoạt động trong phiên này', hvCalls: 'lượt gọi', hvErrors: 'lỗi', hvLast: 'gần nhất', hvShared: 'Có nhiều plugin đang nạp có thể đăng ký tool này; lượt gọi được tính cho từng plugin.', hvNoUsage: 'Chưa ghi nhận lượt gọi tool nào của plugin này trong phiên.', hvNoTools: 'Không có tool model đã biết. Plugin có thể cung cấp service, UI hoặc ngữ cảnh.', hvDiagnostic: 'Lỗi khởi động', hvConditional: 'có điều kiện', hvEnabled: 'bật', hvDisabledLabel: 'tắt', hvNotMounted: 'chưa nằm trong composition đang chạy', hvSnapshotHint: 'Ảnh chụp chỉ đọc từ pluginInventory/list. Không bật/tắt hay cài plugin.', hvRecent: 'Lượt gọi gần đây', viewStations: 'Trạm', pmFilter: 'Plugin', pmToolsOf: 'Tool của {name}', pmOther: 'Tool khác', pmHarness: 'Harness', pmThinking: 'model đang suy nghĩ…', pmIdle: 'đang chờ', pmAria: 'Bản đồ plugin: harness và các plugin nó đã dùng', pmMore: '+{n} plugin khác (xem tab Harness)', pmEmpty: 'Phiên này chưa gọi plugin nào', pmClose: 'Đóng', pmTools: 'Tool đã gọi', pmWork: 'Việc đã làm', pmOpenDetail: 'Xem đầy đủ thông tin plugin →', pmYou: 'Bạn', pmYouHint: 'Yêu cầu của bạn được gửi tới harness và model của nó', pmRequest: 'đang gửi yêu cầu…', pmModel: 'model', pmFileNow: 'đang xử lý', pmKindTool: 'tool', pmKindFile: 'file', pmKindSkill: 'skill', pmKindTarget: 'target', pmKindAgent: 'subagent', pmKindPlugin: 'plugin', pmGroup: '+{n} plugin', pmControlHint: 'Plugin điều khiển: thay đổi cấu hình harness (bật/tắt, cài/gỡ plugin) hoặc xem trạng thái runtime. Nó không gọi plugin khác.', pmReconfig: 'đã cấu hình lại', pmNameManager: 'Cấu hình plugin', pmNameMarket: 'Chợ plugin', pmNameInspect: 'Soi runtime', pmGroupHint: '{n} plugin khác được dùng sau trong phiên: bấm để xem', pmLogStatus: 'Trạng thái', pmLogAction: 'Việc đã làm', pmLogTarget: 'Đối tượng', pmLogStart: 'Bắt đầu', pmLogEnd: 'Kết thúc', pmLogDur: 'Thời gian chạy', pmLogWhere: 'Vị trí', pmLogOrder: 'lượt thứ {n}/{m} trong bước này', pmLogModel: 'Bước model', pmLogId: 'Mã lượt gọi', pmLogSame: 'Các lượt gọi khác cùng bước', pmLogAlone: 'Đây là lượt gọi tool duy nhất trong bước này.', pmLogPrivacy: 'Tham số và kết quả không được ghi lại: chỉ lưu tóm tắt việc làm và tên file.', pmPickTool: 'Bấm vào một tool để xem nhật ký của nó', pmToolLog: 'Nhật ký gọi', pmLogPartial: 'Hiện {n} lượt gần nhất trong {m} lượt gọi của phiên', pmNoLog: 'Không còn lượt gọi nào của tool này trong nhật ký gần đây.', pmNeedRestart: 'Phần chạy nền của Harness Map đang là bản cũ, chưa lưu nhật ký riêng cho từng tool. Hãy khởi động lại DeepSeek Harness để nạp bản mới; phiên sẽ được dựng lại kèm nhật ký.', pmOfPlugin: 'tool của', pmAvg: 'TB mỗi lượt', pmStOk: 'xong', pmStError: 'lỗi', pmStOther: 'không rõ', hvBack: 'Quay lại', hvSharedTag: 'tool dùng chung', hvWhere: 'Được nạp ở đâu', hvUsedGroup: 'Được gọi', hvIdleGroup: 'Chưa được gọi', hvShowIdle: 'Hiện {n} plugin chưa được gọi', hvStatInHarness: 'trong harness', hvStatUsed: 'được gọi', hvTagOwn: 'của bạn', hvTagDsh: 'DSH tùy chọn', hvMore: 'Khác', hvMine: 'Harness của bạn', hvMineHow: 'DSH + {own} bundle của bạn + {dsh} bundle DSH tùy chọn · agent preset mặc định: {preset}', hvUsedNow: 'Đang dùng trong phiên này', hvUsedNone: 'Phiên này chưa gọi tool nào.', hvParts: 'Thành phần harness', hvBase: 'Nền DSH (có sẵn, không phải bạn chọn)', hvOtherPresets: 'Agent preset khác', hvAllDsh: 'Xem tất cả plugin của DSH ({n}) →', hvAll: 'Tất cả plugin DSH', hvAllNote: 'Mọi thứ Host DSH nạp, không chỉ harness của bạn.', hvNoBundles: 'Không đọc được danh sách bundle (quản lý plugin đang tắt); chỉ hiện agent preset.', hvUsedOf: 'được gọi', hvNotUsed: 'chưa được gọi', hvLive: 'đang chạy trong phiên', hvSource: 'Nguồn', hvOverrides: 'Thay đổi {n} mục có sẵn', k_own: 'Bundle của bạn', k_dsh: 'Bundle DSH tùy chọn', k_base: 'Nền DSH', k_preset: 'Agent preset', hvTotalHow: '{total} = {modules} module khác nhau từ {entries} mục Loader (module lặp lại chỉ tính một lần) + {presetOnly} module chỉ có trong agent preset. Đã nạp = plugin đang active trong runtime, không có nghĩa là đang xử lý việc.', hvTotalHint: 'Các mục không phải nhóm trong Loader của Host', spUsed: 'plugin được dùng', spNoneUsed: 'Chưa có plugin nào ở trạm này được gọi trong phiên.', spShowIdle: 'Hiện thêm {count} plugin chưa được dùng', spHideIdle: 'Chỉ hiện plugin được dùng', spTitle: 'Plugin ở trạm {station}', spObserved: 'sự kiện đã ghi nhận', spNoCalls: 'chưa gọi', spNone: 'Không có plugin đang nạp nào gắn với trạm này.', spUnattributed: '{count} lượt gọi tool còn lưu ở trạm này không gắn được với plugin đang nạp.', spHint: 'Bấm vào plugin để xem đầy đủ chi tiết. Số lượt tính trên các dòng còn lưu của phiên tại trạm này; trạng thái lấy từ inventory của Host.',
         ph_active: 'Đã nạp', ph_pending: 'Đang chờ', ph_loading: 'Đang nạp', ph_failed: 'Lỗi', ph_unloading: 'Đang gỡ', ph_none: 'Chưa mount', ph_disabled: 'Đã tắt',
         ly_local: 'Ngoài bộ DSH', ly_agent: 'Vòng lặp agent', ly_llm: 'Nhà cung cấp model', ly_tools: 'Tool & năng lực', ly_session: 'Phiên & log', ly_ui: 'Giao diện client', ly_api: 'API của Host', ly_host: 'Runtime Host', ly_experimental: 'Thử nghiệm', ly_core: 'Dịch vụ lõi',
         ly_local_d: 'Bundle @local và mọi module không thuộc @deepseek-ai', ly_agent_d: 'Agent, subagent, prompt, compaction, goal', ly_llm_d: 'LLM client, retry, đếm token', ly_tools_d: 'Tool model gọi được, MCP, skill', ly_session_d: 'Lưu phiên, projection, telemetry', ly_ui_d: 'Panel và widget trong cửa sổ', ly_api_d: 'Controller Remote cho client', ly_host_d: 'Server Host, runner, inventory', ly_experimental_d: 'Tính năng thử nghiệm tùy chọn', ly_core_d: 'Lưu trữ, sandbox, settings, tiện ích',
@@ -1222,10 +1222,7 @@ function pluginGraph(snapshot, rows = [], toolTotals = null, max = 6) {
   return { nodes: shown, all: list, more: list.length - Math.min(list.length, max - (list.length > max ? 1 : 0)), total: list.length, calls: list.reduce((sum, node) => sum + node.calls, 0), running: list.reduce((sum, node) => sum + node.running, 0) };
 }
 
-// Geometry for the plugin map, a tree read top-down: the user's request comes in at the top, the harness (with its model)
-// takes it, and the plugins it used fan out below it on an arc. The selected plugin's tools, files and subagents branch
-// out beside it, on its outer side. The view box is fixed (GRAPH.view): it already holds the widest branch, so selecting
-// a plugin never rescales the map, and plugins keep their places.
+// Sizes for the items under a plugin (names are clipped to nameChars; at most maxItems branches, maxTools tools).
 const GRAPH = { size: 480, cx: 240, cy: 204, ring: 140, node: 21, core: 44, user: { x: 240, y: 40, r: 18 },
   arc: 0.6, maxItems: 6, maxTools: 4, maxFiles: 2, pill: 22, gap: 4, toolR: 11, fileR: 9, nameChars: 14,
   view: { x: -82, y: 0, w: 644, h: 540 } };
@@ -1238,100 +1235,225 @@ function toolTextWidth(tool) { return textWidth({ kind: 'tool', tool }); }
 function itemRadius(entry) { return entry.target ? GRAPH.fileR : GRAPH.toolR; }
 function pillWidth(tool) { return Math.round(GRAPH.toolR * 2 + 6 + toolTextWidth(tool)); }
 // Which children the selected plugin shows: its busiest tools (subagents included), a skill tool followed by its skills.
-function branchItems(node) {
+// With `all`, every tool shows (the map's "+N tools" opened); otherwise the busiest few.
+function branchItems(node, all = false) {
   if (node.group) {
     // The group's branches are its plugins, each drawn like a tool: icon, name, calls.
     const items = node.members.slice(0, GRAPH.maxItems).map(member => ({ kind: 'plugin', plugin: member, tool: { tool: member.label, station: member.station, calls: member.calls, running: member.running, errors: member.errors }, depth: 0 }));
     return { items, hidden: Math.max(0, node.members.length - items.length) };
   }
   const items = [];
-  const tools = node.tools.slice(0, GRAPH.maxTools);
+  const cap = all ? Infinity : GRAPH.maxItems;
+  const tools = all ? node.tools : node.tools.slice(0, GRAPH.maxTools);
   for (const tool of tools) {
-    if (items.length >= GRAPH.maxItems) break;
+    if (items.length >= cap) break;
     items.push({ kind: tool.kind ?? (tool.station === 'agents' ? 'agent' : 'tool'), tool, depth: 0 });
     // Files a tool touched stay in its log, not on the map; skills it ran branch off it.
     for (const file of tool.targetKind === 'skill' ? (tool.files ?? []).slice(0, GRAPH.maxFiles) : []) {
-      if (items.length >= GRAPH.maxItems) break;
+      if (items.length >= cap) break;
       items.push({ kind: tool.targetKind ?? 'file', tool, file, depth: 1, target: true });
     }
   }
   const toolsShown = new Set(items.map(item => item.tool)).size;
   return { items, hidden: Math.max(0, node.tools.length - toolsShown) };
 }
-function graphLayout(nodes, selected = null) {
-  const count = Math.max(1, nodes.length);
-  const ring = count <= 3 ? GRAPH.ring - 15 : GRAPH.ring;
-  // The arc leaves the top open for the request coming from the user.
-  const from = -GRAPH.arc, span = Math.PI + 2 * GRAPH.arc;
-  const placed = nodes.map((node, index) => {
-    const angle = from + (index + 0.5) * span / count;
-    return { node, angle, x: GRAPH.cx + ring * Math.cos(angle), y: GRAPH.cy + ring * Math.sin(angle) };
+// ---- Work tree: what the harness is doing, drawn as a tree that spreads out evenly, top-down. ----
+// Four tiers, each in its own band: the user, the harness, the jobs it does without any plugin, and the plugins it called.
+// The trunk runs straight down the middle; each tier fans its nodes out across the width. The opened plugin's tools
+// spread under it. The width is fixed, so opening a branch only grows the tree downward and never rescales it.
+const TREE = { w: 440, user: { r: 16 }, core: { r: 26 }, r1: 16, r2: 11, r3: 9, perRow: 6, slot: 70, side: 8,
+  drop: 26, label: 28, band: 18, foot: 14, kindMax: 3, row2: 54, head: 22, inset: 4, gap: 10, top: 4, chars: 11 };
+const TIERS = ['user', 'core', 'jobs', 'plugins'];
+// The kinds of work a plugin does, by the station of its busiest tool; control plugins are a kind of their own.
+const CATEGORY = { files: 'files', shell: 'shell', network: 'web', browser: 'web', skills: 'skills', agents: 'skills', you: 'you' };
+const CATEGORIES = ['files', 'shell', 'web', 'skills', 'you', 'other'];
+const categoryOf = node => node.control ? 'control' : CATEGORY[node.station] ?? 'other';
+const JOBS = ['model', 'context', 'memory', 'retry'];
+const JOB_STATION = { model: 'model', context: 'hooks', memory: 'memory', retry: 'model' };
+const isCompaction = row => String(row.id ?? '').startsWith('compaction:');
+function jobOf(row) {
+  if (!row) return null;
+  if (row.kind === 'model') return 'model';
+  if (row.kind === 'retry') return 'retry';
+  if (isCompaction(row) || (row.kind === 'context' && row.station === 'memory')) return 'memory';
+  if (row.kind === 'context') return 'context';
+  return null;
+}
+// Context is injected at once (it has no running time), so a fresh injection counts as live for a moment.
+const FRESH = 2500;
+// What the harness is doing now, and the jobs it does without any plugin. Only retained rows: counts are recent ones.
+function harnessActivity(rows = [], now = Date.now()) {
+  const list = (Array.isArray(rows) ? rows : []).filter(row => row && typeof row === 'object');
+  const fresh = row => row.status === 'running' || (row.kind === 'context' && Number.isFinite(row.start) && now - row.start >= 0 && now - row.start < FRESH);
+  const jobs = JOBS.map(key => {
+    const own = list.filter(row => jobOf(row) === key);
+    const live = own.filter(fresh);
+    const last = own.at(-1) ?? null;
+    return { key, station: JOB_STATION[key], calls: own.length, running: live.length, errors: own.filter(row => row.status === 'error').length, last, live: live.at(-1) ?? null };
   });
-  const focus = placed.find(item => item.node.key === selected) ?? placed.find(item => item.node.group && item.node.members.some(member => member.key === selected)) ?? null;
-  let tools = [], wires = [], hidden = 0;
-  const f = value => value.toFixed(1);
-  if (focus) {
-    const R = GRAPH.node, branch = branchItems(focus.node);
-    hidden = branch.hidden;
-    const list = branch.items;
-    const c = Math.cos(focus.angle), sn = Math.sin(focus.angle);
-    const make = (entry, cx, y, dir, side) => {
-      const r = itemRadius(entry), text = textWidth(entry);
-      const beside = side === 'right' || side === 'left';
-      const width = beside ? r * 2 + 6 + text : Math.max(2 * r, text);
-      const left = side === 'right' ? cx - r : side === 'left' ? cx + r - width : cx - width / 2;
-      return { ...entry, label: itemLabel(entry), cx, y, r, dir, side, width, left, top: y - r, bottom: beside ? y + r : y + r + 26 };
-    };
-    if (Math.abs(c) > 0.35) {
-      // Side plugin: a column on its outer side, bowing outward; files sit one step further out, under their tool.
-      const dir = c > 0 ? 1 : -1, step = GRAPH.pill + GRAPH.gap, span = list.length * step - GRAPH.gap;
-      const top = Math.abs(sn) < 0.35 ? focus.y - span / 2 : sn < 0 ? focus.y + 10 - span : focus.y - 2;
-      const mid = (list.length - 1) / 2, bulge = list.length > 2 ? 10 : 0, base = focus.x + dir * (R + 18);
-      tools = list.map((entry, index) => {
-        const along = mid > 0 ? (index - mid) / mid : 0;
-        const cx = base + dir * (GRAPH.toolR + bulge * (1 - along * along) + (entry.depth ? 18 : 0));
-        return make(entry, cx, top + index * step + GRAPH.pill / 2, dir, dir > 0 ? 'right' : 'left');
-      });
-    } else {
-      // Plugin at the bottom of the arc: rows of three under its own label, names under each item.
-      const perRow = 3, lines = [];
-      for (let i = 0; i < list.length; i += perRow) lines.push(list.slice(i, i + perRow));
-      lines.forEach((line, row) => {
-        const slot = line.map(entry => Math.max(2 * itemRadius(entry), textWidth(entry)) + 10);
-        const total = slot.reduce((sum, width) => sum + width, 0);
-        let x = focus.x - total / 2;
-        const y = focus.y + R + 48 + row * 52;
-        line.forEach((entry, index) => { tools.push(make(entry, x + slot[index] / 2, y, 0, 'below')); x += slot[index]; });
-      });
+  const running = list.filter(row => row.status === 'running');
+  const tools = running.filter(row => row.kind === 'tool');
+  const model = running.findLast(row => row.kind === 'model') ?? null;
+  const job = key => jobs.find(item => item.key === key);
+  const lastRow = list.reduce((best, row) => !best || (row.endSeq ?? row.seq ?? 0) > (best.endSeq ?? best.seq ?? 0) ? row : best, null);
+  let phase = 'idle';
+  if (running.some(isCompaction)) phase = 'compact';
+  else if (running.some(row => row.kind === 'retry')) phase = 'retry';
+  else if (tools.length) phase = 'tool';
+  else if (model) phase = 'model';
+  else if (job('context')?.running) phase = 'context';
+  // Between a tool's result and the next model step the harness is handing the results back.
+  else if (lastRow?.kind === 'tool' && Number.isFinite(lastRow.end) && now - lastRow.end >= 0 && now - lastRow.end < FRESH) phase = 'handoff';
+  const at = model ?? tools.at(-1) ?? lastRow;
+  return { phase, jobs, tools, model, turn: at?.turn ?? null, step: at?.step ?? null };
+}
+// `expand.kinds`: the kinds opened to show all their plugins; `expand.tools`: the opened plugin shows all its tools.
+function treeLayout(nodes, jobs = [], selected = null, expand = {}) {
+  const T = TREE, f = value => value.toFixed(1), cx = T.w / 2;
+  // A tree branch: leaves the parent's bottom, eases down and lands on the child's top.
+  const curve = (px, py, x, y) => { const m = (py + y) / 2; return `C${f(px)},${f(m)} ${f(x)},${f(m)} ${f(x)},${f(y)}`; };
+  const branch = (px, py, x, y) => `M${f(px)},${f(py)} ${curve(px, py, x, y)}`;
+  // Even spread across the width; a row with an even count leaves the middle free for the trunk.
+  const spread = count => { const slot = (T.w - 2 * T.side) / count; return Array.from({ length: count }, (_, i) => T.side + slot * (i + 0.5)); };
+  const tiers = [], rows = [], wires = [];
+  let y = T.top, hidden = 0, focus = null;
+  const open = key => { tiers.push({ key, top: y }); y += T.head; };
+  const close = () => { y += T.inset; tiers.at(-1).bottom = y; y += T.gap; };
+  open('user'); const user = { x: cx, y: y + T.user.r, r: T.user.r }; y += 2 * T.user.r; close();
+  open('core'); const core = { x: cx, y: y + T.core.r, r: T.core.r }; y += 2 * T.core.r; close();
+  const from = { x: cx, y: core.y + core.r };
+  if (jobs.length) {
+    open('jobs');
+    // The trunk drops below the tier's name before it fans out, so branches never cross the label.
+    const join = y, cy = y + T.drop + T.r1;
+    spread(jobs.length).forEach((x, i) => {
+      const job = jobs[i];
+      rows.push({ type: 'job', key: 'job:' + job.key, job, x, y: cy, r: T.r1 });
+      wires.push({ key: 'job:' + job.key, d: `M${f(from.x)},${f(from.y)} L${f(cx)},${f(join)} ${curve(cx, join, x, cy - T.r1)}`, running: job.running > 0, kind: 'job', dim: selected !== null && selected !== 'job:' + job.key });
+    });
+    y += T.drop + 2 * T.r1 + T.label; close();
+  }
+  open('plugins');
+  const groups = [], bands = [];
+  if (!nodes.length) y += T.drop + 2 * T.r1 + T.label;
+  // Work plugins come first, gathered by the kind of work they do (files, shell, web…); within a kind they keep the
+  // order they were first used in. Control plugins (they configure or inspect the harness) get their own row below.
+  const lines = [];
+  let line = [];
+  const used = () => line.reduce((sum, part) => sum + part.nodes.length, 0);
+  const flush = () => { if (line.length) lines.push({ control: false, parts: line }); line = []; };
+  const wide = new Set(expand.kinds ?? []);
+  for (const cat of CATEGORIES) {
+    let rest = nodes.filter(node => !node.control && categoryOf(node) === cat);
+    // A kind with many plugins shows its first few (and any selected or running one) and a "+N" chip that opens it in
+    // place; opened, the chip stays at the end to close it again.
+    if (rest.length > T.kindMax) {
+      const shown = wide.has(cat) ? rest : rest.filter((node, i) => i < T.kindMax || node.running > 0 || node.key === selected || (node.group && node.members.some(member => member.key === selected)));
+      const tucked = rest.filter(node => !shown.includes(node));
+      const sum = field => tucked.reduce((total, node) => total + (node[field] ?? 0), 0);
+      rest = [...shown, { key: 'kind:' + cat, chip: true, category: cat, hidden: tucked.length, open: wide.has(cat), total: rest.length, calls: sum('calls'), running: sum('running'), errors: sum('errors') }];
     }
-    // Wires: a tool (or subagent) branches from the plugin's rim; a file branches from the tool that touched it.
-    for (const item of tools) {
-      const parent = item.depth ? tools.find(other => other.depth === 0 && other.tool === item.tool) : null;
-      const running = item.target ? item.file.running > 0 : item.tool.running > 0;
-      const key = item.plugin ? `plugin:${item.plugin.key}` : item.target ? `${item.tool.tool}/${item.file.name}` : item.tool.tool;
-      if (parent) {
-        const sx = parent.cx, sy = parent.y + parent.r;
-        const ex = item.side === 'below' ? item.cx : item.cx - item.dir * item.r, ey = item.side === 'below' ? item.y - item.r : item.y;
-        wires.push({ d: `M${f(sx)},${f(sy)} C${f(sx)},${f(ey)} ${f(sx)},${f(ey)} ${f(ex)},${f(ey)}`, running, tool: key, file: true });
-        continue;
-      }
-      if (item.side === 'below') {
-        // From the plugin's lower sides, round its label, down to the item.
-        const lean = item.cx >= focus.x ? 1 : -1, a = 1.15;
-        const sx = focus.x + lean * R * Math.sin(a), sy = focus.y + R * Math.cos(a), ex = item.cx, ey = item.y - item.r;
-        wires.push({ d: `M${f(sx)},${f(sy)} C${f(sx + lean * 22)},${f(sy + 14)} ${f(ex)},${f(ey - 26)} ${f(ex)},${f(ey)}`, running, tool: key });
-        continue;
-      }
-      const dir = item.dir;
-      const angle = Math.max(-0.7, Math.min(0.7, Math.atan2(item.y - focus.y, (item.cx - focus.x) * dir)));
-      const sx = focus.x + dir * R * Math.cos(angle), sy = focus.y + R * Math.sin(angle), ex = item.cx - dir * item.r, ey = item.y;
-      const pull = Math.max(12, Math.abs(ex - sx) * 0.55);
-      wires.push({ d: `M${f(sx)},${f(sy)} C${f(sx + dir * pull)},${f(sy + Math.sin(angle) * pull * 0.4)} ${f(ex - dir * pull)},${f(ey)} ${f(ex)},${f(ey)}`, running, tool: key });
+    while (rest.length) {
+      if (used() >= T.perRow) flush();
+      // A kind stays whole on one row when a fresh row can hold it.
+      if (rest.length > T.perRow - used() && line.length && rest.length <= T.perRow) { flush(); continue; }
+      const room = T.perRow - used();
+      line.push({ cat, nodes: rest.slice(0, room) }); rest = rest.slice(room);
     }
   }
-  return { placed, focus, tools, wires, hidden, viewBox: GRAPH.view };
+  flush();
+  const control = nodes.filter(node => node.control);
+  for (let i = 0; i < control.length; i += T.perRow) lines.push({ control: true, parts: [{ cat: 'control', nodes: control.slice(i, i + T.perRow) }] });
+  // Where a row's nodes go. A row the trunk runs through keeps the middle free: an even number of slots, padded at the
+  // ends, so that the middle falls between two kinds rather than inside one where it can.
+  const arrange = (sizes, through) => {
+    const n = sizes.reduce((sum, size) => sum + size, 0);
+    if (!through) return { slots: n, pad: 0 };
+    for (let slots = n; slots <= Math.max(n, T.perRow); slots++) {
+      if (slots % 2) continue;
+      let best = null, prefix = 0;
+      for (let j = 0; j <= sizes.length; j++) {
+        if (j) prefix += sizes[j - 1];
+        const pad = slots / 2 - prefix, tail = slots - n - pad;
+        if (pad >= 0 && tail >= 0 && (!best || Math.abs(pad - tail) < Math.abs(best.pad - best.tail))) best = { slots, pad, tail };
+      }
+      if (best) return best;
+    }
+    return { slots: n + (n % 2), pad: 0 };
+  };
+  // Items under the opened plugin sit on a fixed grid of even slots (the middle stays free), in the window nearest it.
+  const grid = spread(T.perRow);
+  const near = (k, x) => {
+    let best = 0;
+    for (let s = 0; s + k <= grid.length; s++) if (Math.abs((grid[s] + grid[s + k - 1]) / 2 - x) < Math.abs((grid[best] + grid[best + k - 1]) / 2 - x)) best = s;
+    return grid.slice(best, best + k);
+  };
+  const openItems = () => {
+    const all = !!expand.tools;
+    const list = branchItems(focus.node, all);
+    hidden = list.hidden;
+    // All tools, when opened, wrap onto rows of six; the skills they ran follow on their own rows.
+    const top = list.items.filter(entry => !entry.depth), low = list.items.filter(entry => entry.depth);
+    const chunks = [];
+    for (let i = 0; i < top.length; i += T.perRow) chunks.push([top.slice(i, i + T.perRow), T.r2]);
+    for (let i = 0; i < low.length; i += T.perRow) chunks.push([low.slice(i, i + T.perRow), T.r3]);
+    const placed = new Map();
+    for (const [group, r] of chunks) {
+      if (!group.length) continue;
+      const cy = y + T.drop - 6 + r;
+      const parents = group.map(entry => entry.depth ? placed.get(entry.tool) : focus);
+      near(group.length, parents.reduce((sum, parent) => sum + parent.x, 0) / parents.length).forEach((x, i) => {
+        const entry = group[i], parent = parents[i];
+        const item = { type: 'item', key: entry.plugin ? 'm:' + entry.plugin.key : (entry.target ? 'f:' + entry.tool.tool + '/' + entry.file.name : 't:' + entry.tool.tool), ...entry, x, y: cy, r };
+        const running = entry.target ? entry.file.running > 0 : entry.tool.running > 0;
+        wires.push({ key: 'i:' + item.key, d: branch(parent.x, parent.y + parent.r + (parent === focus ? 28 + (focus.node.control ? 0 : T.foot) : 26), x, cy - r), running, kind: 'item', file: !!entry.depth, tool: item.key });
+        rows.push(item);
+        if (!entry.depth) placed.set(entry.tool, item);
+      });
+      y += T.drop - 6 + 2 * r + T.label;
+    }
+    const extra = focus.node.group ? 0 : focus.node.tools.length - GRAPH.maxTools;
+    if (hidden || (all && extra > 0)) { rows.push({ type: 'more', key: 'more', x: T.w - T.side, y: y - 2, hidden, open: all && !hidden, group: !!focus.node.group }); y += 14; }
+  };
+  lines.forEach((row, index) => {
+    if (row.control) { if (index) y += 10; bands.push({ key: 'control', top: y }); y += T.band; }
+    const sizes = row.parts.map(part => part.nodes.length);
+    const { slots, pad } = arrange(sizes, index < lines.length - 1);
+    const xs = spread(slots).slice(pad);
+    const join = y, cy = y + T.drop + T.r1;
+    let at = 0, opened = false;
+    for (const part of row.parts) {
+      const first = xs[at];
+      for (const node of part.nodes) {
+        const x = xs[at++];
+        if (node.chip) {
+          rows.push({ type: 'chip', key: node.key, chip: node, x, y: cy, r: T.r1 - 3, category: part.cat });
+          wires.push({ key: 'p:' + node.key, d: `M${f(from.x)},${f(from.y)} L${f(cx)},${f(join)} ${curve(cx, join, x, cy - T.r1 + 3)}`, running: node.running > 0 && !node.open, kind: 'chip', dim: selected !== null });
+          continue;
+        }
+        const isSel = selected === node.key || (node.group && node.members.some(member => member.key === selected));
+        const item = { type: 'plugin', key: node.key, node, x, y: cy, r: T.r1, selected: isSel, category: part.cat };
+        rows.push(item);
+        if (isSel) { focus = item; opened = true; }
+        wires.push({ key: 'p:' + node.key, d: `M${f(from.x)},${f(from.y)} L${f(cx)},${f(join)} ${curve(cx, join, x, cy - T.r1)}`, running: node.running > 0, kind: 'plugin', control: !!node.control, dim: selected !== null && !isSel });
+      }
+      if (!row.control) {
+        const last = xs[at - 1], mid = (first + last) / 2;
+        // Under each kind: a thin rule spanning its plugins, with the kind's name on it.
+        groups.push({ key: part.cat + ':' + index, category: part.cat, x0: first - T.slot / 2 + 8, x1: last + T.slot / 2 - 8, mid, y: cy + T.r1 + T.label + 2 });
+      }
+    }
+    y += T.drop + 2 * T.r1 + T.label + (row.control ? 0 : T.foot);
+    // The opened plugin's tools spread right under its own row, before the rows that follow.
+    if (opened) openItems();
+    if (row.control) { y += 2; bands.at(-1).bottom = y; }
+  });
+  close();
+  return { user, core, rows, wires, tiers, groups, bands, focus, hidden, width: T.w, height: Math.ceil(y - T.gap + T.top) };
 }
 
+  // The work tree reads left to right: names and status lines start beside each node.
+  const treeCss=`.pm-svg.pm-tree{max-width:520px}.pm-tree .pm-user text,.pm-tree .pm-core text,.pm-tree .pm-cap{text-anchor:start}.pm-tree .pm-node text,.pm-tree .pm-tool text{text-anchor:middle}.pm-svg.pm-tree{margin:0 auto}.pm-tree .pm-label{font-size:11.5px}.pm-tree .pm-count{font-size:9.5px}.pm-count[data-live=true],.pm-core-line[data-live=true]{fill:#7d93ff}.pm-cap{font:600 8.5px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:1.6px;text-transform:uppercase;fill:var(--dsw-alias-label-secondary);opacity:.8}.pm-caret{font-size:9px;fill:var(--dsw-alias-label-secondary)}.pm-tier-band{fill:rgba(255,255,255,.018);stroke:var(--dsw-alias-border-l1);stroke-width:1}.pm-tier[data-tier=core] .pm-tier-band{fill:rgba(77,107,254,.05);stroke:rgba(77,107,254,.28)}.pm-tier[data-tier=jobs] .pm-tier-band{stroke-dasharray:4 4}.pm-band-rect{fill:none;stroke:var(--dsw-alias-border-l2);stroke-dasharray:3 4}.pm-band-cap{opacity:.9}.pm-kind-rule{fill:none;stroke:var(--dsw-alias-border-l2);stroke-width:1}.pm-kind-cap{font:600 7.5px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:1.2px;text-transform:uppercase;fill:var(--dsw-alias-label-secondary)}.pm-chip-body{stroke-dasharray:3 3}.pm-chip-text{font:600 10.5px ui-monospace,SFMono-Regular,Menlo,monospace;fill:var(--dsw-alias-label-primary)}.pm-chip:hover .pm-chip-body,.pm-chip:focus-visible .pm-chip-body{stroke:var(--dsw-alias-label-secondary)}.pm-more{font-size:10px;fill:#7d93ff;cursor:pointer;outline:none;text-decoration:underline dotted}.pm-more:hover,.pm-more:focus-visible{fill:var(--dsw-alias-label-primary)}.pm-job-link{stroke-dasharray:1.5 3}.pm-job-link[data-running=true]{stroke-dasharray:5 6}.pm-job[data-empty=true]{opacity:.45}.pm-job[data-empty=true][data-selected=true]{opacity:.8}.pm-core-hub{fill:none;stroke:var(--dsw-alias-label-secondary);stroke-width:1.1;stroke-linecap:round}.pm-core[data-thinking=true] .pm-core-hub{stroke:#4d6bfe}.pm-core[data-thinking=true] .pm-core-body{stroke:#4d6bfe}.pm-tree .pm-core-name{font-size:12.5px}.pm-tree .pm-core-line{font-size:10px}`;
   const harnessCss=`.hm-views{display:inline-flex;border:1px solid var(--dsw-alias-border-l1);border-radius:7px;overflow:hidden}.hm-views button{font:inherit;font-size:11px;border:0;background:transparent;color:var(--dsw-alias-label-secondary);padding:4px 10px;cursor:pointer}.hm-views button[aria-pressed=true]{background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary)}.hv{padding:10px 14px 18px;font-size:12px;line-height:1.45}.hv-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 10px;font-size:11px;color:var(--dsw-alias-label-secondary)}.hv-crumbs button{font:inherit;border:0;background:none;color:var(--dsw-alias-brand-primary,#4d6bfe);padding:0;cursor:pointer}.hv-crumbs [aria-current]{color:var(--dsw-alias-label-primary)}.hv-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.hv-stamp{font-size:10px;color:var(--dsw-alias-label-secondary)}.hv-frame{border:1px solid var(--dsw-alias-border-l1);border-radius:10px;padding:10px;background:var(--dsw-alias-bg-layer-1)}.hv-frame-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px;font:11px/18px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:1px;text-transform:uppercase}.hv-totals{display:flex;flex-wrap:wrap;gap:6px 12px;margin:0 0 10px;font-size:11px;color:var(--dsw-alias-label-secondary)}.hv-totals b{color:var(--dsw-alias-label-primary);font-weight:600}.hv-layers{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.hv-layer{font:inherit;text-align:left;color:inherit;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-base);padding:8px 9px;cursor:pointer;display:flex;flex-direction:column;gap:4px;min-width:0}.hv-layer:hover,.hv-layer:focus-visible{border-color:var(--dsw-alias-brand-primary,#4d6bfe);outline:none}.hv-layer[data-failed=true]{border-color:var(--dsw-alias-state-error-primary)}.hv-layer-name{display:flex;justify-content:space-between;gap:6px;font-weight:600}.hv-layer-desc{font-size:10.5px;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hv-meter{display:flex;height:4px;border-radius:2px;overflow:hidden;background:var(--dsw-alias-border-l1)}.hv-meter span{display:block;height:100%}.hv-live{color:var(--dsw-alias-brand-primary,#4d6bfe);font-size:10.5px}.hv-live::before{content:'● ';animation:hm-hv-blink 1.4s ease-in-out infinite}@keyframes hm-hv-blink{50%{opacity:.25}}@media (prefers-reduced-motion:reduce){.hv-live::before{animation:none}}.hv-section{margin-top:12px}.hv-section h3{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--dsw-alias-label-secondary);margin:0 0 6px;font-weight:500}.hv-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}.hv-item{font:inherit;color:inherit;width:100%;text-align:left;display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:8px;border:0;border-radius:6px;background:none;padding:5px 6px;cursor:pointer}.hv-item:hover,.hv-item:focus-visible{background:var(--dsw-alias-bg-layer-1);outline:none}.hv-dot{width:8px;height:8px;border-radius:50%;display:inline-block}.hv-dot[data-phase=active]{background:var(--dsw-alias-state-success-primary)}.hv-dot[data-phase=failed]{background:var(--dsw-alias-state-error-primary)}.hv-dot[data-phase=loading],.hv-dot[data-phase=pending],.hv-dot[data-phase=unloading]{background:var(--dsw-alias-brand-primary,#4d6bfe)}.hv-dot[data-phase=none]{border:1px solid var(--dsw-alias-label-secondary)}.hv-dot[data-phase=disabled]{background:var(--dsw-alias-border-l2)}.hv-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hv-name small{color:var(--dsw-alias-label-secondary);margin-left:6px;font:10.5px ui-monospace,SFMono-Regular,Menlo,monospace}.hv-tail{font-size:10.5px;color:var(--dsw-alias-label-secondary);white-space:nowrap}.hv-search{font:inherit;font-size:12px;width:100%;padding:6px 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;background:var(--dsw-alias-bg-base);color:inherit;margin-bottom:8px}.hv-kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:0}.hv-kv dt{color:var(--dsw-alias-label-secondary)}.hv-kv dd{margin:0;overflow-wrap:anywhere}.hv-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px}.hv-diag{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary);border-radius:6px;padding:6px 8px;margin:0;font:11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;max-height:180px;overflow:auto}.hv-chips{display:flex;flex-wrap:wrap;gap:4px}.hv-chip{font:10.5px ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid var(--dsw-alias-border-l1);border-radius:4px;padding:1px 5px}.hv-note{font-size:10.5px;color:var(--dsw-alias-label-secondary);margin:6px 0 0}.hv-calls li{display:grid;grid-template-columns:1.5ch minmax(0,1fr) auto;gap:6px;font:11px/20px ui-monospace,SFMono-Regular,Menlo,monospace}.hv-calls [data-status=error]{color:var(--dsw-alias-state-error-primary)}.hv-calls [data-status=running]{color:var(--dsw-alias-brand-primary,#4d6bfe)}.hv-station{border-top:1px solid var(--dsw-alias-border-l1);border-bottom:1px solid var(--dsw-alias-border-l1);margin:4px 0}.hv-station .hv-bar{margin-bottom:6px}.hv-station-title{font-size:11px;letter-spacing:1px;text-transform:uppercase;margin:0;font-weight:600}.hv-sp-item[data-open=true]{background:var(--dsw-alias-bg-layer-1);border-radius:8px}.hv-sp-item[data-open=true] .hv-sp-row{background:none}.hv-detail{padding:4px 10px 10px 24px}.hv-more{margin-top:6px}.hm-plugin-badges{position:absolute;inset:0;pointer-events:none}.hm-root .hm-plugin-badge{pointer-events:auto;position:absolute;height:15px;min-width:0;min-height:0;padding:0 5px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:600 8.5px/13px ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;cursor:pointer;z-index:2;box-shadow:0 0 0 2px var(--dsw-alias-bg-base);transition:filter .15s,border-color .15s}.hm-root .hm-plugin-badge:hover,.hm-root .hm-plugin-badge:focus-visible{border-color:#4d6bfe;filter:brightness(1.25);outline:none;z-index:3}.hm-plugin-badge[data-kind=plugin][data-phase=active]{border-color:var(--dsw-alias-state-success-primary)}.hm-plugin-badge[data-phase=failed]{border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary)}.hm-plugin-badge[data-kind=more]{color:var(--dsw-alias-label-secondary);font-weight:500}.hm-plugin-badge[data-running=true]{border-color:#4d6bfe;animation:hm-badge-pulse 1.4s ease-in-out infinite}@keyframes hm-badge-pulse{50%{box-shadow:0 0 0 2px var(--dsw-alias-bg-base),0 0 0 5px rgba(77,107,254,.35)}}@media (prefers-reduced-motion:reduce){.hm-plugin-badge[data-running=true]{animation:none}}.hv{padding:12px 14px 20px;font-size:12.5px}.hv-bar-left{display:flex;align-items:center;gap:6px;min-width:0}.hv-bar .hv-crumbs{margin:0}.hv-back{font:16px/1 inherit;width:24px;height:24px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);color:inherit;cursor:pointer;flex:none}.hv-back:hover{border-color:var(--dsw-alias-brand-primary,#4d6bfe)}.hv-hero{display:flex;gap:12px;align-items:flex-start;margin:2px 0 12px}.hv-hero-card{padding:12px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:linear-gradient(135deg,rgba(77,107,254,.10),transparent 70%),var(--dsw-alias-bg-layer-1)}.hv-hero-main{min-width:0;flex:1}.hv-hero-title{font-size:15px;font-weight:650;line-height:1.3;overflow-wrap:anywhere}.hv-sub{font-size:11px;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hv-desc{font-size:12px;color:var(--dsw-alias-label-secondary);margin:0 0 12px}.hv-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}.hv-tag{font-size:10.5px;padding:2px 7px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-secondary);white-space:nowrap}.hv-tag[data-kind=own]{color:hsl(280,70%,66%);border-color:hsla(280,70%,60%,.4)}.hv-tag[data-kind=preset]{color:#4d6bfe;border-color:rgba(77,107,254,.45)}.hv-pill{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;padding:1px 7px;border-radius:999px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-secondary);white-space:nowrap}.hv-pill[data-phase=active]{color:var(--dsw-alias-state-success-primary)}.hv-pill[data-phase=failed]{color:var(--dsw-alias-state-error-primary);background:rgba(240,68,56,.1)}.hv-avatar{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;border:1px solid;font:700 10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.5px}.hv-avatar[data-size=l]{width:44px;height:44px;border-radius:12px;font-size:14px}.hv-glyph{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--dsw-alias-bg-base);font-size:13px;color:var(--dsw-alias-label-secondary)}.hv-glyph[data-size=l]{width:44px;height:44px;border-radius:12px;font-size:20px}.hv-glyph[data-kind=own]{color:hsl(280,70%,66%);background:hsla(280,70%,55%,.14)}.hv-glyph[data-kind=preset]{color:#4d6bfe;background:rgba(77,107,254,.14)}.hv-glyph[data-kind=dsh]{color:hsl(165,60%,55%);background:hsla(165,60%,50%,.13)}.hv-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 12px}.hv-stat{border:1px solid var(--dsw-alias-border-l1);border-radius:10px;padding:8px 9px;background:var(--dsw-alias-bg-base);min-width:0}.hv-stat b{display:block;font-size:18px;font-weight:650;line-height:1.15;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hv-stat span{display:block;font-size:10.5px;color:var(--dsw-alias-label-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hv-stat[data-tone=live] b{color:#4d6bfe}.hv-stat[data-tone=error] b{color:var(--dsw-alias-state-error-primary)}.hv-section{margin-top:16px}.hv-section h3{display:flex;align-items:center;gap:6px;font-size:10.5px;letter-spacing:.8px;margin:0 0 6px}.hv-n{font-size:10px;line-height:16px;font-weight:600;letter-spacing:0;min-width:16px;padding:0 5px;border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);text-align:center}.hv-alert{padding:8px;border-radius:10px;border:1px solid rgba(240,68,56,.4);background:rgba(240,68,56,.06)}.hv-list{gap:4px}.hv-prow,.hv-comp{grid-template-columns:auto minmax(0,1fr) auto 10px;gap:10px;padding:7px 8px;border:1px solid transparent;border-radius:10px;background:var(--dsw-alias-bg-layer-1)}.hv-prow:hover,.hv-prow:focus-visible,.hv-comp:hover,.hv-comp:focus-visible{border-color:var(--dsw-alias-brand-primary,#4d6bfe);background:var(--dsw-alias-bg-layer-1)}.hv-comp[data-failed=true]{border-color:rgba(240,68,56,.45)}.hv-prow-main{display:flex;flex-direction:column;gap:2px;min-width:0}.hv-prow-main .hv-name{font-weight:600}.hv-prow-main .hv-meter{margin-top:4px}.hv-spark{position:relative;display:block;height:4px;margin-top:4px;border-radius:2px;background:var(--dsw-alias-border-l1);overflow:hidden}.hv-spark span{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--dsw-alias-state-success-primary)}.hv-spark span[data-running=true]{background:#4d6bfe}.hv-spark span[data-tone=error]{background:var(--dsw-alias-state-error-primary)}.hv-prow-side{display:flex;align-items:center;gap:8px}.hv-count{display:flex;flex-direction:column;align-items:flex-end;font-size:9.5px;line-height:1.1;color:var(--dsw-alias-label-secondary);white-space:nowrap}.hv-count b{font-size:14px;color:var(--dsw-alias-label-primary);font-variant-numeric:tabular-nums}.hv-count[data-running=true] b{color:#4d6bfe}.hv-count[data-tone=error] b{color:var(--dsw-alias-state-error-primary)}.hv-chev{color:var(--dsw-alias-label-secondary);font-size:15px}.hv-empty{margin:4px 0;padding:14px;border:1px dashed var(--dsw-alias-border-l1);border-radius:10px;text-align:center;color:var(--dsw-alias-label-secondary);font-size:11.5px}.hv-linkbtn{font:inherit;font-size:12px;border:0;background:none;padding:4px 0;color:var(--dsw-alias-brand-primary,#4d6bfe);cursor:pointer}.hv-linkbtn:hover{text-decoration:underline}.hv-chip-btn{cursor:pointer;background:var(--dsw-alias-bg-base);color:inherit;padding:3px 8px;border-radius:6px}.hv-chip-btn:hover{border-color:var(--dsw-alias-brand-primary,#4d6bfe)}.hv-where li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;background:var(--dsw-alias-bg-layer-1)}.hv-station .hv-detail{padding:8px 10px 10px}.hv-station .hv-detail .hv-avatar[data-size=l]{width:34px;height:34px;font-size:12px}.hv-station .hv-stat b{font-size:15px}@media (max-width:360px){.hv-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}.pm-wrap{padding:4px 10px 0}.pm-svg{display:block;width:100%;max-width:560px;margin:0 auto;height:auto;overflow:visible;font-family:inherit}.pm-orbit{fill:none;stroke:var(--dsw-alias-border-l1);stroke-dasharray:2 5}.pm-link{fill:none;stroke:var(--dsw-alias-border-l1);stroke-width:1.2;transition:opacity .2s}.pm-link[data-running=true]{stroke:#4d6bfe;stroke-width:1.6;stroke-dasharray:5 6;animation:pm-flow .9s linear infinite}.pm-link[data-dim=true]{opacity:.35}.pm-tool-link{stroke:var(--dsw-alias-border-l2)}@keyframes pm-flow{to{stroke-dashoffset:-22}}.pm-dot{fill:#7d93ff}.pm-rim{paint-order:stroke;stroke:var(--dsw-alias-bg-base);stroke-width:3.5px;stroke-linejoin:round}.pm-core-halo{fill:rgba(77,107,254,.05);stroke:none}.pm-core[data-thinking=true] .pm-core-halo{fill:rgba(77,107,254,.14);animation:pm-breathe 1.6s ease-in-out infinite;transform-origin:0 0}@keyframes pm-breathe{50%{transform:scale(1.07);opacity:.55}}.pm-core-track{fill:none;stroke:var(--dsw-alias-border-l1);stroke-width:3.5}.pm-core-ctx{fill:none;stroke:#4d6bfe;stroke-width:3.5;stroke-linecap:round}.pm-core-body{fill:var(--dsw-alias-bg-layer-1);stroke:var(--dsw-alias-border-l2);stroke-width:1.2}.pm-core{cursor:pointer;outline:none}.pm-core text{text-anchor:middle}.pm-core-kicker{font:600 8.5px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:2px;fill:var(--dsw-alias-label-secondary)}.pm-core-name{font-size:12px;font-weight:650;fill:var(--dsw-alias-label-primary)}.pm-core-line{font-size:9.5px;fill:var(--dsw-alias-label-secondary)}.pm-node,.pm-tool{cursor:pointer;outline:none;transition:opacity .2s}.pm-tool{cursor:pointer}.pm-tool[data-dim=true]{opacity:.5}.pm-tool:hover>.pm-body,.pm-tool:focus-visible>.pm-body{stroke:var(--dsw-alias-label-secondary)}.pm-tool-row{cursor:pointer}.pm-tool-row:hover,.pm-tool-row:focus-visible{outline:1px solid var(--dsw-alias-border-l2)}.pm-log{list-style:none;margin:0;padding:0;display:grid;gap:6px}.pm-log-hit{cursor:pointer;outline:none;border-radius:6px}.pm-log-hit:focus-visible{outline:2px solid #4d6bfe;outline-offset:2px}.pm-log li:hover{background:var(--dsw-alias-bg-layer-2,var(--dsw-alias-bg-layer-1))}.pm-log li[data-open=true]{border:1px solid var(--dsw-alias-border-l2);border-left-width:2px}.pm-log-caret{font-size:10px;color:var(--dsw-alias-label-secondary);width:10px;text-align:center}.pm-log-more{margin-top:8px;padding-top:8px;border-top:1px dashed var(--dsw-alias-border-l1)}.pm-log-kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:0;font-size:11.5px}.pm-log-kv dt{color:var(--dsw-alias-label-secondary)}.pm-log-kv dd{margin:0;min-width:0;overflow-wrap:anywhere;color:var(--dsw-alias-label-primary)}.pm-log-status[data-status=error]{color:var(--dsw-alias-state-error-primary)}.pm-log-status[data-status=running]{color:#4d6bfe}.pm-log-sub{margin:10px 0 4px;font-size:10.5px;font-weight:650;letter-spacing:.6px;text-transform:uppercase;color:var(--dsw-alias-label-secondary);display:flex;gap:6px;align-items:center}.pm-log-same{list-style:none;margin:0;padding:0;display:grid;gap:3px}.pm-log-same li{display:grid;grid-template-columns:12px max-content minmax(0,1fr) auto;gap:7px;align-items:baseline;font-size:11px;padding:3px 6px;border-radius:6px;background:var(--dsw-alias-bg-base)}.pm-log-same li:hover{background:var(--dsw-alias-bg-base)}.pm-log-same-tool{font-weight:600}.pm-log-same-what{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-secondary)}.pm-log-none,.pm-log-note{margin:4px 0 0;font-size:10.5px;color:var(--dsw-alias-label-secondary)}.pm-log-note{margin-top:8px;opacity:.75}.pm-log li{padding:7px 9px;border-radius:8px;background:var(--dsw-alias-bg-layer-1);border-left:2px solid var(--dsw-alias-border-l2);min-width:0}.pm-log li[data-status=running]{border-left-color:#4d6bfe}.pm-log li[data-status=error]{border-left-color:var(--dsw-alias-state-error-primary)}.pm-log li[data-status=success]{border-left-color:#3fb37f}.pm-log-head{display:flex;gap:7px;align-items:baseline;font-size:12px}.pm-log-what{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-primary)}.pm-log-time{font-size:11px;color:var(--dsw-alias-label-secondary)}.pm-log-detail,.pm-log-preview{margin-top:3px;font-size:11px;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pm-log-preview{white-space:pre-wrap;max-height:4.2em;word-break:break-all}.pm-log-meta{margin-top:3px;font-size:10.5px;color:var(--dsw-alias-label-secondary);opacity:.8}.pm-node[data-dim=true]{opacity:.45}.pm-node text,.pm-tool text{text-anchor:middle}.pm-body{fill:var(--dsw-alias-bg-layer-1);stroke:var(--dsw-alias-border-l2);stroke-width:1.2}.pm-glyph{fill:none;stroke:var(--dsw-alias-label-secondary);stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}[data-tone=run]>.pm-body{stroke:#4d6bfe}[data-tone=run]>.pm-glyph{stroke:#4d6bfe}[data-tone=err]>.pm-body{stroke:var(--dsw-alias-state-error-primary)}[data-tone=err]>.pm-glyph{stroke:var(--dsw-alias-state-error-primary)}[data-tone=sel]>.pm-glyph,.pm-node:hover>.pm-glyph,.pm-node:focus-visible>.pm-glyph{stroke:var(--dsw-alias-label-primary)}.pm-node:hover>.pm-body,.pm-node:focus-visible>.pm-body{stroke:var(--dsw-alias-label-secondary)}.pm-select{fill:none;stroke:var(--dsw-alias-label-primary);stroke-width:1.2}.pm-wave{fill:none;stroke:#4d6bfe;stroke-width:1.3;animation:pm-wave 1.6s ease-out infinite;transform-origin:0 0}@keyframes pm-wave{from{transform:scale(1);opacity:.9}to{transform:scale(1.6);opacity:0}}.pm-label{font-size:11px;fill:var(--dsw-alias-label-secondary)}[data-tone=run]>.pm-label,[data-tone=sel]>.pm-label,.pm-node:hover>.pm-label{fill:var(--dsw-alias-label-primary)}.pm-count{font-size:9px;fill:var(--dsw-alias-label-secondary);text-anchor:middle}.pm-tool-name{font:10.5px ui-monospace,SFMono-Regular,Menlo,monospace;fill:var(--dsw-alias-label-primary)}.pm-err{fill:var(--dsw-alias-state-error-primary);stroke:var(--dsw-alias-bg-base);stroke-width:2}.pm-err-text{font:700 8.5px ui-monospace,SFMono-Regular,Menlo,monospace;fill:#fff}.pm-tray-cap{font:600 9px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:1.5px;text-transform:uppercase;fill:var(--dsw-alias-label-secondary);text-anchor:middle}.pm-user{outline:none}.pm-user .pm-label{fill:var(--dsw-alias-label-primary)}.pm-request{stroke-dasharray:none}.pm-wire-file{stroke-dasharray:2 3}.pm-wire-file[data-running=true]{stroke-dasharray:5 6}.pm-agent-ring{fill:none;stroke:var(--dsw-alias-border-l2);stroke-dasharray:2 2.5}[data-tone=run]>.pm-agent-ring{stroke:#4d6bfe}.pm-count[data-live=true]{fill:#7d93ff}.pm-group-glyph{stroke-width:3.2}.pm-control{stroke-dasharray:3 4}.pm-control[data-running=true]{stroke-dasharray:5 6}.pm-reconfig{fill:none;stroke:#e6a23c;stroke-width:2;opacity:0;animation:pm-reconfig 1.4s ease-out 2;transform-origin:0 0}@keyframes pm-reconfig{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.35)}}.pm-reconfig-text{font-size:9.5px;fill:#e6a23c;text-anchor:middle;animation:pm-fade 8s ease-in forwards}@keyframes pm-fade{0%,70%{opacity:1}100%{opacity:0}}.pm-wire{stroke:var(--dsw-alias-border-l2);stroke-width:1.2;stroke-linecap:round}.pm-pill{fill:var(--dsw-alias-bg-layer-1);stroke:var(--dsw-alias-border-l2);stroke-width:1.1}[data-tone=run]>.pm-pill{stroke:#4d6bfe;animation:pm-blink 1.2s ease-in-out infinite}[data-tone=err]>.pm-pill{stroke:var(--dsw-alias-state-error-primary)}@keyframes pm-blink{50%{stroke-opacity:.3}}.pm-tool .pm-tool-name{font-size:10px}.pm-pill-count{font-size:9.5px;fill:var(--dsw-alias-label-secondary);text-anchor:end}[data-tone=err]>.pm-pill-count{fill:var(--dsw-alias-state-error-primary)}.pm-rail,.pm-bus{fill:none;stroke:var(--dsw-alias-label-secondary);stroke-width:1.2;stroke-linejoin:round}.pm-bus{stroke-dasharray:3 4}.pm-empty{font-size:11px;fill:var(--dsw-alias-label-secondary);text-anchor:middle}.pm-focus{margin:6px 12px 0;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:var(--dsw-alias-bg-base);padding:12px}.pm-focus .hv-hero{align-items:center}.pm-station{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1.2px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1)}.pm-station path{fill:none;stroke:var(--dsw-alias-label-primary);stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}.pm-tools li{display:grid;grid-template-columns:minmax(56px,auto) minmax(40px,1fr) auto;align-items:center;gap:10px;padding:5px 8px;border-radius:8px;background:var(--dsw-alias-bg-layer-1)}.pm-tools li .hv-spark{margin-top:0}.pm-tool-name-cell{font-weight:600}@media (prefers-reduced-motion:reduce){.pm-link[data-running=true],.pm-core[data-thinking=true] .pm-core-halo,.pm-wave{animation:none}}`;
   const PHASE_COLOR={active:'var(--dsw-alias-state-success-primary)',failed:'var(--dsw-alias-state-error-primary)',loading:'var(--dsw-alias-brand-primary,#4d6bfe)',pending:'var(--dsw-alias-brand-primary,#4d6bfe)',unloading:'var(--dsw-alias-brand-primary,#4d6bfe)',none:'var(--dsw-alias-label-secondary)',disabled:'var(--dsw-alias-border-l2)'};
   const METER_ORDER=['active','loading','pending','unloading','failed','none','disabled'];
@@ -1553,7 +1675,7 @@ function graphLayout(nodes, selected = null) {
     }
     return h('div',{className:'hv'},bar,body);
   }
-  // ---- Plugin map: harness at the centre, used plugins linked to it, the selected plugin's tools fanned out. ----
+  // ---- Work tree: the user's request, the harness and what it is doing, its own jobs and the plugins it called. ----
   // Control plugins go by what they do for the harness, not by their package names.
   function pmTitle(ctx,t,node){return node.key==='other'?t('pmOther'):node.control&&CONTROL_NAMES[node.key]?t(CONTROL_NAMES[node.key]):textOf(ctx,node.title,shortName(node.moduleName));}
   function pmToolLabel(tool){return tool.tool===null?'?':tool.tool==='mcp__*'?'mcp':tool.tool;}
@@ -1561,87 +1683,143 @@ function graphLayout(nodes, selected = null) {
   // A gear for control plugins and tools (they configure the harness), drawn in the same stroke style as the stations.
   const GEAR='M4.6,0a4.6,4.6 0 1,1 -9.2,0a4.6,4.6 0 1,1 9.2,0M1.8,0a1.8,1.8 0 1,1 -3.6,0a1.8,1.8 0 1,1 3.6,0M0,-8v3.4M0,8v-3.4M-8,0h3.4M8,0h-3.4M-5.66,-5.66l2.4,2.4M5.66,5.66l-2.4,-2.4M-5.66,5.66l2.4,-2.4M5.66,-5.66l-2.4,2.4';
   function stationIcon(station){if(station==='control')return GEAR;const id=station==='network'?'web':station;return(lot.STATIONS.find(item=>item.id===id)??lot.STATIONS.find(item=>item.id==='hooks')).icon;}
-  function PluginMap({ctx,t,graph,selected,onSelect,selectedTool,onSelectTool,center,reduced}){
-    const layout=graphLayout(graph.nodes,selected);
-    const {cx,cy,size}=GRAPH,R=GRAPH.node,U=GRAPH.user;
+  // What the harness is doing now, as one line beside it.
+  function phaseText(t,activity,graph){
+    const p=activity.phase;
+    if(p==='model')return t('pmPhaseModel').replace('{s}',String(activity.step??'—'));
+    if(p==='tool'){
+      if(activity.tools.length>1)return t('pmPhaseTools').replace('{n}',String(activity.tools.length));
+      const row=activity.tools[0],owner=graph.all?.find(node=>node.tools.some(tool=>(tool.tool??null)===(row.tool??null)));
+      return t('pmPhaseTool').replace('{tool}',row.tool==='mcp__*'?'mcp':row.tool??t('pmOther')).replace('{plugin}',owner?(owner.control&&CONTROL_NAMES[owner.key]?t(CONTROL_NAMES[owner.key]):owner.label):'—');
+    }
+    return t(p==='compact'?'pmPhaseCompact':p==='retry'?'pmPhaseRetry':p==='context'?'pmPhaseContext':p==='handoff'?'pmPhaseHandoff':'pmPhaseIdle');
+  }
+  const JOB_NAME={model:'pmJobModel',context:'pmJobContext',memory:'pmJobMemory',retry:'pmJobRetry'};
+  const JOB_HINT={model:'pmJobModelHint',context:'pmJobContextHint',memory:'pmJobMemoryHint',retry:'pmJobRetryHint'};
+  const HUB='M0,0 L0,-7.5 M0,0 L6.5,3.8 M0,0 L-6.5,3.8 M2.6,0a2.6,2.6 0 1,1 -5.2,0a2.6,2.6 0 1,1 5.2,0';
+  function PluginMap({ctx,t,graph,activity,selected,onSelect,selectedTool,onSelectTool,center,reduced,openKinds=[],onKind=()=>{},openTools=false,onTools=()=>{}}){
+    const L=treeLayout(graph.nodes,activity.jobs,selected,{kinds:openKinds,tools:openTools}),T=TREE;
     const dot=(path,key,running)=>running&&!reduced?h('circle',{key:key+':dot',r:2.6,className:'pm-dot'},h('animateMotion',{dur:'1.1s',repeatCount:'indefinite',path})):null;
     const keyed=fn=>event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();fn();}};
-    const links=[],nodes=[],tray=[];
-    // The request: the user at the top, wired down into the harness. It flows while the model works on a fresh request.
-    const requestPath=`M${U.x},${U.y+U.r} L${cx},${cy-GRAPH.core}`;
+    const clip=(text,n)=>text.length>n?text.slice(0,n-1)+'…':text;
+    const links=[],flows=[],nodes=[];
+    const U=L.user,C=L.core;
+    // The request: the user on top, wired down into the harness. It flows while the model works on a fresh request.
+    const requestPath=`M${U.x},${U.y+U.r} L${C.x},${C.y-C.r}`;
     links.push(h('path',{key:'l:user',className:'pm-link pm-request',d:requestPath,'data-running':!!center.request}));
-    links.push(dot(requestPath,'f:user',!!center.request));
-    const userTone=center.request?'run':'idle';
-    nodes.push(h('g',{key:'n:user',className:'pm-user',transform:`translate(${U.x},${U.y})`,'data-tone':userTone,role:'img','aria-label':`${t('pmYou')} · ${center.turn===null||center.turn===undefined?t('pmIdle'):`${t('turn')} ${center.turn}`}`},
+    flows.push(dot(requestPath,'f:user',!!center.request));
+    nodes.push(h('g',{key:'n:user',className:'pm-user',transform:`translate(${U.x},${U.y})`,'data-tone':center.request?'run':'idle',role:'img','aria-label':`${t('pmYou')} · ${center.turn===null||center.turn===undefined?t('pmIdle'):`${t('turn')} ${center.turn}`}`},
       h('title',null,t('pmYouHint')),
       center.request&&!reduced&&h('circle',{className:'pm-wave',r:U.r}),
       h('circle',{className:'pm-body',r:U.r}),
-      h('path',{className:'pm-glyph',d:stationIcon('you')}),
-      h('text',{className:'pm-label pm-rim',x:U.r+8,y:-1,style:{textAnchor:'start'}},t('pmYou')),
-      h('text',{className:'pm-count pm-rim',x:U.r+8,y:11,style:{textAnchor:'start'}},center.request?t('pmRequest'):center.turn===null||center.turn===undefined?t('pmIdle'):`${t('turn')} ${center.turn}`)));
-    for(const item of layout.placed){
-      const node=item.node,isSel=selected===node.key||(node.group&&node.members.some(member=>member.key===selected)),dim=selected&&!isSel;
-      // Harness to plugin: leaves the core's rim toward the plugin, a gentle curve.
-      const a=Math.atan2(item.y-cy,item.x-cx),sx=cx+GRAPH.core*Math.cos(a),sy=cy+GRAPH.core*Math.sin(a),ex=item.x-R*Math.cos(a),ey=item.y-R*Math.sin(a);
-      const path=`M${sx.toFixed(1)},${sy.toFixed(1)} L${ex.toFixed(1)},${ey.toFixed(1)}`;
-      links.push(h('path',{key:'l:'+node.key,className:node.control?'pm-link pm-control':'pm-link',d:path,'data-running':node.running>0,'data-dim':dim}));
-      links.push(dot(path,'f:'+node.key,node.running>0));
-      const tone=node.running>0?'run':node.errors>0?'err':isSel?'sel':'idle';
-      const title=node.group?t('pmGroupHint').replace('{n}',String(node.members.length)):`${pmTitle(ctx,t,node)}${node.control?`
-${t('pmControlHint')}`:''}`;
-      nodes.push(h('g',{key:'n:'+node.key,className:'pm-node',transform:`translate(${item.x.toFixed(1)},${item.y.toFixed(1)})`,role:'button',tabIndex:0,'aria-pressed':isSel,'aria-label':`${title} · ${node.calls} ${t('hvCalls')}${node.running?` · ${node.running} ${t('active')}`:''}`,'data-tone':tone,'data-dim':dim,'data-selected':isSel,'data-group':!!node.group,onClick:event=>{event.stopPropagation();onSelect(isSel?null:node.key);},onKeyDown:keyed(()=>onSelect(isSel?null:node.key))},
-        h('title',null,`${title}${node.moduleName?`\n${node.moduleName}`:''}${node.now?`\n▶ ${node.now}`:''}`),
-        node.running>0&&!reduced&&h('circle',{className:'pm-wave',r:R}),
-        isSel&&h('circle',{className:'pm-select',r:R+5}),
-        h('circle',{className:'pm-body',r:R}),
-        node.group?h('path',{className:'pm-glyph pm-group-glyph',d:'M-6.5,0h.01M0,0h.01M6.5,0h.01'}):h('path',{className:'pm-glyph',d:stationIcon(node.station)}),
-        h('text',{className:'pm-label pm-rim',y:R+15},node.group?t('pmGroup').replace('{n}',String(node.members.length)):node.key==='other'?t('pmOther'):node.control&&CONTROL_NAMES[node.key]?t(CONTROL_NAMES[node.key]):node.label),
-        // While it works, the second line says what it is doing right now.
-        h('text',{className:'pm-count pm-rim','data-live':!!node.now,y:R+28},node.now?`▶ ${node.now.length>22?node.now.slice(0,21)+'…':node.now}`:`${node.calls} ${t('hvCalls')}`),
-        node.errors>0&&h('g',{transform:`translate(${R-5},${-R+5})`},h('circle',{className:'pm-err',r:7.5}),h('text',{className:'pm-err-text',y:3},node.errors>9?'9+':node.errors))));
+      h('path',{className:'pm-glyph',d:stationIcon('you'),transform:'scale(.8)'}),
+      h('text',{className:'pm-label pm-rim',x:U.r+9,y:-1},t('pmYou')),
+      h('text',{className:'pm-count pm-rim',x:U.r+9,y:11},center.request?t('pmRequest'):center.turn===null||center.turn===undefined?t('pmIdle'):`${t('turn')} ${center.turn}`)));
+    // Running branches are drawn last, so their colour sits on top of the shared trunk.
+    for(const wire of [...L.wires].sort((a,b)=>Number(a.running)-Number(b.running))){
+      const cls=`pm-link${wire.kind==='job'?' pm-job-link':''}${wire.control?' pm-control':''}${wire.kind==='item'?' pm-wire':''}${wire.file?' pm-wire-file':''}`;
+      links.push(h('path',{key:'w:'+wire.key,className:cls,d:wire.d,'data-running':wire.running,'data-dim':!!wire.dim&&!wire.running}));
+      flows.push(dot(wire.d,'d:'+wire.key,wire.running));
     }
-    if(layout.focus){
-      const f=layout.focus;
-      for(const wire of layout.wires){tray.push(h('path',{key:'w:'+wire.tool,className:`pm-link pm-wire${wire.file?' pm-wire-file':''}`,d:wire.d,'data-running':wire.running}));tray.push(dot(wire.d,'wd:'+wire.tool,wire.running));}
-      for(const item of layout.tools){
-        const tool=item.tool,file=item.target?item.file:null,stat=file??tool;
-        const kindKey=item.kind==='plugin'?'pmKindPlugin':item.kind==='file'?'pmKindFile':item.kind==='skill'?'pmKindSkill':item.kind==='target'?'pmKindTarget':item.kind==='agent'?'pmKindAgent':'pmKindTool';
-        const tone=stat.running>0?'run':stat.errors>0?'err':'idle',r=item.r;
-        // Name and count sit on the outer side of a column item, below an item in a bottom row.
-        const beside=item.side==='right'||item.side==='left';
-        const tx=beside?item.dir*(r+6):0,anchor=item.side==='right'?'start':item.side==='left'?'end':'middle';
-        const nameY=beside?-1:r+12,countY=beside?10:r+23;
-        const member=item.kind==='plugin'?item.plugin:null;
-        const picked=member?selected===member.key:selectedTool!==undefined&&selectedTool===(tool.tool??null)&&!file;
-        const pick=member?()=>onSelect(picked?f.node.key:member.key):()=>onSelectTool(picked?undefined:(tool.tool??null));
-        const name=file?file.name:tool.tool??t('pmOther');
-        const line=file?(file.running?t('pmFileNow'):`${file.calls} ${t('hvCalls')}`):tool.errors?`${tool.calls} ${t('hvCalls')} · ${tool.errors} ✕`:`${tool.calls} ${t('hvCalls')}`;
-        tray.push(h('g',{key:member?'m:'+member.key:(file?'f:':'t:')+tool.tool+(file?'/'+file.name:''),className:'pm-tool','data-kind':item.kind,transform:`translate(${item.cx.toFixed(1)},${item.y.toFixed(1)})`,'data-tone':picked&&tone==='idle'?'sel':tone,'data-selected':picked,'data-dim':member?selected!==f.node.key&&!picked:selectedTool!==undefined&&selectedTool!==(tool.tool??null),role:'button',tabIndex:0,'aria-pressed':picked,'aria-label':`${t(kindKey)} ${name} · ${line}`,onClick:event=>{event.stopPropagation();pick();},onKeyDown:keyed(pick)},
-          h('title',null,`${t(kindKey)}: ${name}${file?` · ${tool.tool}`:''} · ${line}`),
-          stat.running>0&&!reduced&&(file?h('rect',{className:'pm-wave',x:-r,y:-r,width:2*r,height:2*r,rx:4}):h('circle',{className:'pm-wave',r})),
-          picked&&h('circle',{className:'pm-select',r:r+4}),
-          file?h('rect',{className:'pm-body',x:-r,y:-r,width:2*r,height:2*r,rx:4}):h('circle',{className:'pm-body',r}),
-          item.kind==='agent'&&h('circle',{className:'pm-agent-ring',r:r+2.5}),
-          h('path',{className:'pm-glyph',d:stationIcon(tool.station??f.node.station),transform:file?'scale(.52)':'scale(.66)'}),
-          h('text',{className:'pm-tool-name pm-rim',x:tx,y:nameY,style:{textAnchor:anchor}},item.label),
-          h('text',{className:'pm-count pm-rim',x:tx,y:countY,style:{textAnchor:anchor}},line)));
+    // Each tier is named and numbered top-down, so the layers read apart at a glance.
+    const TIER_NAME={user:'pmTierUser',core:'pmTierHarness',jobs:'pmJobs',plugins:'pmPlugins'};
+    const caps=L.tiers.map((tier,index)=>h('g',{key:'t:'+tier.key,className:'pm-tier','data-tier':tier.key},
+      h('text',{className:'pm-cap',x:14,y:tier.top+14},`${index+1} · ${t(TIER_NAME[tier.key])}${tier.key==='plugins'?` · ${graph.total}`:''}`)));
+    // Inside the plugin tier: a caption per kind of work, and a dashed band for the plugins that only control the harness.
+    const CAT_NAME={files:'pmCatFiles',shell:'pmCatShell',web:'pmCatWeb',skills:'pmCatSkills',you:'pmCatYou',other:'pmCatOther'};
+    const kinds=[...L.bands.map(band=>h('g',{key:'b:'+band.key,className:'pm-band'},
+        h('rect',{className:'pm-band-rect',x:12,y:band.top,width:L.width-24,height:band.bottom-band.top,rx:8}),
+        h('text',{className:'pm-cap pm-band-cap',x:20,y:band.top+12},t('pmControlBand')))),
+      ...L.groups.map(group=>h('g',{key:'g:'+group.key,className:'pm-kind','data-kind':group.category},
+        h('path',{className:'pm-kind-rule',d:`M${group.x0.toFixed(1)},${group.y-3} L${group.x0.toFixed(1)},${group.y} L${group.x1.toFixed(1)},${group.y} L${group.x1.toFixed(1)},${group.y-3}`}),
+        h('text',{className:'pm-kind-cap pm-rim',x:group.mid,y:group.y+3,style:{textAnchor:'middle'}},t(CAT_NAME[group.category]))))];    for(const row of L.rows){
+      const r=row.r;
+      if(row.type==='job'){
+        const job=row.job,isSel=selected===row.key,live=job.running>0,lastRow=job.live??job.last;
+        const line=live?`▶ ${job.key==='model'?`${t('step')} ${lastRow?.step??'—'}`:t(job.key==='memory'?'pmPhaseCompact':job.key==='retry'?'pmPhaseRetry':'pmPhaseContext')}`:job.calls?`${job.calls} ${t('pmTimes')}${job.errors?` · ${job.errors} ✕`:''}${lastRow?.end&&lastRow.start&&job.key!=='context'?` · ${formatTime(lastRow.end-lastRow.start)}`:''}`:t('pmJobNone');
+        const pick=()=>onSelect(isSel?null:row.key);
+        nodes.push(h('g',{key:'n:'+row.key,className:'pm-node pm-job',transform:`translate(${row.x},${row.y.toFixed(1)})`,role:'button',tabIndex:0,'aria-pressed':isSel,'aria-label':`${t(JOB_NAME[job.key])} · ${line}`,'data-tone':live?'run':job.errors?'err':isSel?'sel':'idle','data-dim':!!selected&&!isSel&&!live,'data-selected':isSel,'data-empty':!job.calls,onClick:event=>{event.stopPropagation();pick();},onKeyDown:keyed(pick)},
+          h('title',null,`${t(JOB_NAME[job.key])}\n${t(JOB_HINT[job.key])}`),
+          live&&!reduced&&h('circle',{className:'pm-wave',r}),
+          isSel&&h('circle',{className:'pm-select',r:r+4}),
+          h('circle',{className:'pm-body',r}),
+          h('path',{className:'pm-glyph',d:stationIcon(job.station),transform:'scale(.78)'}),
+          h('text',{className:'pm-label pm-rim',y:r+13},t(JOB_NAME[job.key])),
+          h('text',{className:'pm-count pm-rim','data-live':live,y:r+24},clip(line,22))));
+        continue;
       }
-      if(layout.hidden>0){const tail=layout.tools.at(-1),row=tail.side==='below';tray.push(h('text',{key:'more-tools',className:'pm-count pm-rim',x:row?tail.left+tail.width+8:tail.cx,y:row?tail.y+4:tail.y+tail.r+12,style:row?{textAnchor:'start'}:undefined},`+${layout.hidden} ${t(f.node.group?'pmKindPlugin':'pmKindTool')}`));}
+      if(row.type==='plugin'){
+        const node=row.node,isSel=row.selected,dim=!!selected&&!isSel&&!(node.running>0);
+        const tone=node.running>0?'run':node.errors>0?'err':isSel?'sel':'idle';
+        const name=node.group?t('pmGroup').replace('{n}',String(node.members.length)):node.control&&CONTROL_NAMES[node.key]?t(CONTROL_NAMES[node.key]):node.label;
+        const title=node.group?t('pmGroupHint').replace('{n}',String(node.members.length)):`${pmTitle(ctx,t,node)}${node.control?`\n${t('pmControlHint')}`:''}`;
+        const line=node.now?`▶ ${node.now}`:`${node.calls} ${t('hvCalls')}`;
+        const pick=()=>onSelect(isSel?null:node.key);
+        nodes.push(h('g',{key:'n:'+node.key,className:'pm-node',transform:`translate(${row.x},${row.y.toFixed(1)})`,role:'button',tabIndex:0,'aria-pressed':isSel,'aria-expanded':isSel,'aria-label':`${title} · ${node.calls} ${t('hvCalls')}${node.running?` · ${node.running} ${t('active')}`:''}`,'data-tone':tone,'data-dim':dim,'data-selected':isSel,'data-group':!!node.group,onClick:event=>{event.stopPropagation();pick();},onKeyDown:keyed(pick)},
+          h('title',null,`${title}${node.moduleName?`\n${node.moduleName}`:''}${node.now?`\n▶ ${node.now}`:''}`),
+          node.running>0&&!reduced&&h('circle',{className:'pm-wave',r}),
+          isSel&&h('circle',{className:'pm-select',r:r+4}),
+          h('circle',{className:'pm-body',r}),
+          node.group?h('path',{className:'pm-glyph pm-group-glyph',d:'M-5.5,0h.01M0,0h.01M5.5,0h.01'}):h('path',{className:'pm-glyph',d:stationIcon(node.station),transform:'scale(.78)'}),
+          h('text',{className:'pm-label pm-rim',y:r+13},clip(name??'',T.chars),h('tspan',{className:'pm-caret',dx:3},isSel?'▾':'▸')),
+          h('text',{className:'pm-count pm-rim','data-live':!!node.now,y:r+24},clip(line,14)),
+          node.errors>0&&h('g',{transform:`translate(${r-4},${-r+4})`},h('circle',{className:'pm-err',r:6.5}),h('text',{className:'pm-err-text',y:3},node.errors>9?'9+':node.errors))));
+        continue;
+      }
+      // "+N tools" under the opened plugin: shows all its tools on the map, and back.
+      if(row.type==='more'){
+        const text=row.group?`+${row.hidden} ${t('pmKindPlugin')}`:row.open?t('pmToolsLess'):t('pmToolsMore').replace('{n}',String(row.hidden));
+        const toggle=()=>onTools(!row.open);
+        nodes.push(row.group?h('text',{key:'more',className:'pm-count pm-rim',x:row.x,y:row.y,style:{textAnchor:'end'}},text):h('text',{key:'more',className:'pm-more pm-rim',x:row.x,y:row.y,style:{textAnchor:'end'},role:'button',tabIndex:0,'aria-expanded':!!row.open,onClick:event=>{event.stopPropagation();toggle();},onKeyDown:keyed(toggle)},text));
+        continue;
+      }
+      // "+N" inside a kind with many plugins: opens the kind in place to show all of them, and closes it again.
+      if(row.type==='chip'){
+        const chip=row.chip,toggle=()=>onKind(chip.category);
+        const label=chip.open?t('pmKindLess'):t('pmKindMore').replace('{n}',String(chip.hidden));
+        nodes.push(h('g',{key:'n:'+row.key,className:'pm-node pm-chip',transform:`translate(${row.x.toFixed(1)},${row.y.toFixed(1)})`,role:'button',tabIndex:0,'aria-expanded':!!chip.open,'aria-label':`${label} · ${chip.total} ${t('hvPlugins')}`,'data-tone':chip.running>0&&!chip.open?'run':'idle','data-dim':!!selected,onClick:event=>{event.stopPropagation();toggle();},onKeyDown:keyed(toggle)},
+          h('title',null,chip.open?t('pmKindLess'):t('pmKindMoreHint').replace('{n}',String(chip.hidden))),
+          h('circle',{className:'pm-body pm-chip-body',r}),
+          h('text',{className:'pm-chip-text',y:4},chip.open?'−':`+${chip.hidden}`),
+          h('text',{className:'pm-count pm-rim',y:r+16},label),
+          !chip.open&&h('text',{className:'pm-count pm-rim',y:r+27},`${chip.calls} ${t('hvCalls')}`)));
+        continue;
+      }
+      // An item under the selected plugin: a tool (circle), a subagent (ringed), a skill it ran (square), or a member plugin.
+      const f=L.focus,tool=row.tool,file=row.target?row.file:null,stat=file??tool;
+      const kindKey=row.kind==='plugin'?'pmKindPlugin':row.kind==='file'?'pmKindFile':row.kind==='skill'?'pmKindSkill':row.kind==='target'?'pmKindTarget':row.kind==='agent'?'pmKindAgent':'pmKindTool';
+      const tone=stat.running>0?'run':stat.errors>0?'err':'idle';
+      const member=row.kind==='plugin'?row.plugin:null;
+      const picked=member?selected===member.key:selectedTool!==undefined&&selectedTool===(tool.tool??null)&&!file;
+      const pick=member?()=>onSelect(picked?f.node.key:member.key):()=>onSelectTool(picked?undefined:(tool.tool??null));
+      const name=member?(member.control&&CONTROL_NAMES[member.key]?t(CONTROL_NAMES[member.key]):member.label):file?file.name:pmToolLabel(tool);
+      const line=file?(file.running?t('pmFileNow'):`${file.calls} ${t('hvCalls')}`):tool.errors?`${tool.calls} ${t('hvCalls')} · ${tool.errors} ✕`:`${tool.calls} ${t('hvCalls')}`;
+      nodes.push(h('g',{key:row.key,className:'pm-tool','data-kind':row.kind,transform:`translate(${row.x},${row.y.toFixed(1)})`,'data-tone':picked&&tone==='idle'?'sel':tone,'data-selected':picked,'data-dim':member?selected!==f.node.key&&!picked:selectedTool!==undefined&&selectedTool!==(tool.tool??null),role:'button',tabIndex:0,'aria-pressed':picked,'aria-label':`${t(kindKey)} ${name} · ${line}`,onClick:event=>{event.stopPropagation();pick();},onKeyDown:keyed(pick)},
+        h('title',null,`${t(kindKey)}: ${name}${file?` · ${tool.tool}`:''} · ${line}`),
+        stat.running>0&&!reduced&&(file?h('rect',{className:'pm-wave',x:-r,y:-r,width:2*r,height:2*r,rx:4}):h('circle',{className:'pm-wave',r})),
+        picked&&h('circle',{className:'pm-select',r:r+4}),
+        file?h('rect',{className:'pm-body',x:-r,y:-r,width:2*r,height:2*r,rx:4}):h('circle',{className:'pm-body',r}),
+        row.kind==='agent'&&h('circle',{className:'pm-agent-ring',r:r+2.5}),
+        h('path',{className:'pm-glyph',d:stationIcon(member?member.station:tool.station??f.node.station),transform:file?'scale(.52)':'scale(.62)'}),
+        h('text',{className:'pm-tool-name pm-rim',y:r+12},clip(name??'?',T.chars)),
+        h('text',{className:'pm-count pm-rim',y:r+22},clip(line,14))));
     }
-    const coreLine=center.thinking?t('pmThinking'):graph.running>0?`${graph.running} ${t('active')}`:graph.total>0?`${graph.total} ${t('hvPlugins')} · ${graph.calls} ${t('hvCalls')}`:t('pmIdle');
-    return h('div',{className:'pm-wrap'},h('svg',{className:'pm-svg',viewBox:`${layout.viewBox.x} ${layout.viewBox.y} ${layout.viewBox.w} ${layout.viewBox.h}`,role:'group','aria-label':t('pmAria'),onClick:()=>onSelect(null)},
-      links,tray,
-      h('g',{className:'pm-core','data-thinking':!!center.thinking,'data-reconfig':!!center.reconfig,transform:`translate(${cx},${cy})`,role:'button',tabIndex:0,'aria-label':`${t('pmHarness')} · ${center.name??'DSH'} · ${coreLine}`,onClick:event=>{event.stopPropagation();onSelect(null);},onKeyDown:keyed(()=>onSelect(null))},
+    const phase=phaseText(t,activity,graph),busy=activity.phase!=='idle';
+    const coreLine=`${phase}${activity.turn!==null&&activity.turn!==undefined&&busy?` · ${t('turn')} ${activity.turn}`:''}`;
+    return h('div',{className:'pm-wrap'},h('svg',{className:'pm-svg pm-tree',viewBox:`0 0 ${L.width} ${L.height}`,role:'group','aria-label':t('pmAria'),onClick:()=>onSelect(null)},
+      caps,kinds,links,flows,
+      h('g',{className:'pm-core','data-thinking':busy,'data-phase':activity.phase,'data-reconfig':!!center.reconfig,transform:`translate(${C.x},${C.y})`,role:'button',tabIndex:0,'aria-label':`${t('pmHarness')} · ${center.name??'DSH'} · ${coreLine}`,onClick:event=>{event.stopPropagation();onSelect(null);},onKeyDown:keyed(()=>onSelect(null))},
         h('title',null,`${t('pmHarness')} · ${center.name??'DSH'}\n${coreLine}`),
-        h('circle',{className:'pm-core-halo',r:GRAPH.core+8}),
-        center.reconfig&&!reduced&&h('circle',{key:'rc:'+center.reconfig.id,className:'pm-reconfig',r:GRAPH.core+4}),
-        h('circle',{className:'pm-core-body',r:GRAPH.core}),
-        center.reconfig&&h('text',{key:'rt:'+center.reconfig.id,className:'pm-reconfig-text pm-rim',y:GRAPH.core+16},`⟳ ${t('pmReconfig')}`),
-        h('text',{className:'pm-core-kicker',y:-9},t('pmHarness').toUpperCase()),
-        h('text',{className:'pm-core-name',y:6},(center.name??'DSH').slice(0,14)),
-        h('text',{className:'pm-core-line',y:20},center.thinking?t('pmThinking'):graph.running>0?`${graph.running} ${t('active')}`:t('pmModel'))),
+        h('circle',{className:'pm-core-halo',r:C.r+6}),
+        center.reconfig&&!reduced&&h('circle',{key:'rc:'+center.reconfig.id,className:'pm-reconfig',r:C.r+3}),
+        h('circle',{className:'pm-core-body',r:C.r}),
+        h('path',{className:'pm-core-hub',d:HUB,transform:'scale(1.35)'}),
+        h('text',{className:'pm-core-kicker',x:C.r+11,y:-11},t('pmHarness').toUpperCase()),
+        h('text',{className:'pm-core-name',x:C.r+11,y:4},clip(center.name??'DSH',22)),
+        h('text',{className:'pm-core-line','data-live':busy,x:C.r+11,y:18,'aria-live':'polite'},`${busy?'▶ ':''}${clip(coreLine,32)}`),
+        center.reconfig&&h('text',{key:'rt:'+center.reconfig.id,className:'pm-reconfig-text pm-rim',x:C.r+11,y:31},`⟳ ${t('pmReconfig')}`)),
       nodes,
-      graph.total===0&&h('text',{className:'pm-empty',x:cx,y:cy+GRAPH.core+40},t('pmEmpty'))));
+      graph.total===0&&h('text',{className:'pm-empty',x:L.width/2,y:L.tiers.at(-1).top+T.head+T.drop+T.r1,style:{textAnchor:'middle'}},t('pmEmpty'))));
   }
   function PluginFocus({ctx,t,node,onClose,onOpenHarness,onTool}){
     const max=node.tools.reduce((top,tool)=>Math.max(top,tool.calls),0);
@@ -1737,7 +1915,10 @@ ${t('pmControlHint')}`:''}`;
     const [selected,setSelected]=React.useState(null);
     const [harnessFocus,setHarnessFocus]=React.useState(null);
     const [selectedTool,setSelectedTool]=React.useState(undefined);
-    const choosePlugin=key=>{setSelected(key);setSelectedTool(undefined);};
+    const [openKinds,setOpenKinds]=React.useState([]);
+    const [openTools,setOpenTools]=React.useState(false);
+    const choosePlugin=key=>{setSelected(key);setSelectedTool(undefined);setOpenTools(false);};
+    const toggleKind=kind=>setOpenKinds(list=>list.includes(kind)?list.filter(item=>item!==kind):[...list,kind]);
     React.useEffect(()=>{setFilter('all');setSelected(null);setSelectedTool(undefined);},[sessionId]);
     const [reduced,setReduced]=React.useState(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const [documentVisible,setDocumentVisible]=React.useState(()=>!document.hidden);
@@ -1757,7 +1938,11 @@ ${t('pmControlHint')}`:''}`;
     },[board,sessionId,visible,reduced,t,view]);
     const rows=state?.rows??[],running=rows.filter(row=>row.status==='running');
     const [inventory,reloadInventory]=useInventory(ctx,visible&&view!=='harness');
-    const graph=React.useMemo(()=>pluginGraph(inventory.snapshot,rows,state?.tools??null),[inventory.snapshot,rows,state?.tools]);
+    const graph=React.useMemo(()=>pluginGraph(inventory.snapshot,rows,state?.tools??null,Infinity),[inventory.snapshot,rows,state?.tools]);
+    // A short-lived phase (fresh context, results handed back) fades on its own: redraw once it has passed.
+    const [,setTick]=React.useState(0);
+    const activity=harnessActivity(rows,Date.now());
+    React.useEffect(()=>{if(view!=='map'||!['context','handoff'].includes(activity.phase))return;const id=setTimeout(()=>setTick(value=>value+1),2600);return()=>clearTimeout(id);},[view,activity.phase,rows]);
     const badges=React.useMemo(()=>inventory.snapshot?mapPlugins(inventory.snapshot,rows,2,state?.tools??null):null,[inventory.snapshot,rows,state?.tools]);
     const openPlugin=(station,key)=>{setFilter(station);setFocusPlugin(key);};
     const entries=feedEntries(rows,state?.model?.name,t('step'),value=>actionText(value,t));
@@ -1775,10 +1960,11 @@ ${t('pmControlHint')}`:''}`;
         filter!=='all'&&h(StationPlugins,{key:filter,ctx,t,station:filter,rows,totals:state?.tools??null,total:state?.counts?.[filter]??0,inventory,reload:reloadInventory,focus:focusPlugin}),
         h('section',{className:'hm-feed','aria-label':t('recent')},h('div',{className:'hm-feed-controls'},h('span',{className:'hm-filter-caption','aria-live':'polite'},filter==='all'?t('all'):`${t('filter')}: ${t(filter)}`),h('button',{type:'button',className:'hm-button','aria-pressed':filter==='all',onClick:()=>setFilter('all')},t('all'))),h(LiveRows,{key:sessionId,entries:filter==='all'?entries:entries.filter(entry=>entry.station===filter),t}),filter!=='all'&&!entries.some(entry=>entry.station===filter)&&h('p',{className:'hm-sub'},t('noData'))));
     }else{
-      const focusNode=selected?(graph.all??graph.nodes).find(node=>node.key===selected)??graph.nodes.find(node=>node.key===selected)??null:null;
+      const focusJob=typeof selected==='string'&&selected.startsWith('job:')?activity.jobs.find(job=>'job:'+job.key===selected)??null:null;
+      const focusNode=selected&&!focusJob?(graph.all??graph.nodes).find(node=>node.key===selected)??graph.nodes.find(node=>node.key===selected)??null:null;
       const focusTool=focusNode&&selectedTool!==undefined?focusNode.tools.find(tool=>(tool.tool??null)===selectedTool)??null:null;
       const names=focusTool?new Set([focusTool.tool]):focusNode?new Set((focusNode.group?focusNode.members.flatMap(member=>member.tools):focusNode.tools).map(tool=>tool.tool)):null;
-      const mapEntries=focusNode?feedEntries(rows.filter(row=>row.kind==='tool'&&names.has(row.tool??null)),state?.model?.name,t('step'),value=>actionText(value,t)):entries;
+      const mapEntries=focusJob?feedEntries(rows.filter(row=>jobOf(row)===focusJob.key),state?.model?.name,t('step'),value=>actionText(value,t)):focusNode?feedEntries(rows.filter(row=>row.kind==='tool'&&names.has(row.tool??null)),state?.model?.name,t('step'),value=>actionText(value,t)):entries;
       const liveModel=rows.findLast(row=>row.kind==='model'&&row.status==='running');
       // A request is in flight from the user while the model works on the first step of its turn.
       const request=!!liveModel&&!rows.some(row=>row.kind==='model'&&row.turn===liveModel.turn&&row.start<liveModel.start);
@@ -1787,13 +1973,13 @@ ${t('pmControlHint')}`:''}`;
       const reconfig=reconfigRow&&Date.now()-reconfigRow.end<15000?reconfigRow:null;
       const center={name:state?.model?.name??null,context:board.context,thinking:!!liveModel,request,turn:state?.cursor?.turn??null,reconfig};
       content=h(React.Fragment,null,
-        h(PluginMap,{ctx,t,graph,selected:focusNode?.key??null,onSelect:choosePlugin,selectedTool:focusTool?(focusTool.tool??null):undefined,onSelectTool:setSelectedTool,center,reduced}),
+        h(PluginMap,{ctx,t,graph,activity,selected:focusJob?selected:focusNode?.key??null,onSelect:choosePlugin,selectedTool:focusTool?(focusTool.tool??null):undefined,onSelectTool:setSelectedTool,center,reduced,openKinds,onKind:toggleKind,openTools,onTools:setOpenTools}),
         nowBar,
         focusTool?h(ToolFocus,{key:focusNode.key+':'+focusTool.tool,ctx,t,node:focusNode,tool:focusTool,rows,allTools:state?.tools??null,log:focusTool.tool?state?.tools?.[focusTool.tool]?.log:null,onBack:()=>setSelectedTool(undefined),onClose:()=>choosePlugin(null)})
-        :focusNode&&!focusNode.group&&h(PluginFocus,{key:focusNode.key,ctx,t,node:focusNode,onClose:()=>choosePlugin(null),onTool:setSelectedTool,onOpenHarness:key=>{setHarnessFocus(key);setView('harness');}}),
-        h('section',{className:'hm-feed','aria-label':t('recent')},h('div',{className:'hm-feed-controls'},h('span',{className:'hm-filter-caption','aria-live':'polite'},focusTool?`${t('pmFilter')}: ${focusTool.tool??t('pmOther')}`:focusNode?`${t('pmFilter')}: ${focusNode.group?t('pmGroup').replace('{n}',String(focusNode.members.length)):pmTitle(ctx,t,focusNode)}`:t('all')),focusNode&&h('button',{type:'button',className:'hm-button',onClick:()=>choosePlugin(null)},t('all'))),h(LiveRows,{key:sessionId+':'+(focusNode?.key??'all')+':'+(focusTool?.tool??''),entries:mapEntries,t})));
+        :focusJob?h('section',{className:'hv pm-focus','aria-label':t(JOB_NAME[focusJob.key])},h('div',{className:'hv-hero',style:{marginBottom:6}},h('span',{className:'pm-station','aria-hidden':true},h('svg',{viewBox:'-12 -12 24 24',width:22,height:22},h('path',{d:stationIcon(focusJob.station)}))),h('div',{className:'hv-hero-main'},h('div',{className:'hv-hero-title',style:{fontSize:13.5}},t(JOB_NAME[focusJob.key])),h('div',{className:'hv-sub'},t('pmJobOwn'))),h('button',{type:'button',className:'hv-back','aria-label':t('pmClose'),onClick:()=>choosePlugin(null)},'×')),h('p',{className:'hv-note',style:{margin:0}},t(JOB_HINT[focusJob.key]))):focusNode&&!focusNode.group&&h(PluginFocus,{key:focusNode.key,ctx,t,node:focusNode,onClose:()=>choosePlugin(null),onTool:setSelectedTool,onOpenHarness:key=>{setHarnessFocus(key);setView('harness');}}),
+        h('section',{className:'hm-feed','aria-label':t('recent')},h('div',{className:'hm-feed-controls'},h('span',{className:'hm-filter-caption','aria-live':'polite'},focusJob?`${t('pmFilter')}: ${t(JOB_NAME[focusJob.key])}`:focusTool?`${t('pmFilter')}: ${focusTool.tool??t('pmOther')}`:focusNode?`${t('pmFilter')}: ${focusNode.group?t('pmGroup').replace('{n}',String(focusNode.members.length)):pmTitle(ctx,t,focusNode)}`:t('all')),(focusNode||focusJob)&&h('button',{type:'button',className:'hm-button',onClick:()=>choosePlugin(null)},t('all'))),h(LiveRows,{key:sessionId+':'+(focusJob?selected:focusNode?.key??'all')+':'+(focusTool?.tool??''),entries:mapEntries,t})));
     }
-    return h('section',{className:'hm-root','aria-label':t('title')},h('style',null,css+feedCss+detailCss+selectionCss+asciiCss+harnessCss),
+    return h('section',{className:'hm-root','aria-label':t('title')},h('style',null,css+feedCss+detailCss+selectionCss+asciiCss+harnessCss+treeCss),
       h('header',{className:'hm-toolbar'},h('h2',{className:'hm-title'},t('title')),h('div',{className:'hm-tools'},h('div',{className:'hm-views',role:'group'},views.map(key=>h('button',{key,type:'button','aria-pressed':view===key,onClick:()=>{setHarnessFocus(null);setView(key);}},t(key==='map'?'viewMap':key==='stations'?'viewStations':'viewHarness')))),view!=='harness'&&h('span',{className:'hm-live'},'● ',t('live')))),
       content);
   }

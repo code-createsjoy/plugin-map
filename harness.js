@@ -356,10 +356,7 @@ export function pluginGraph(snapshot, rows = [], toolTotals = null, max = 6) {
   return { nodes: shown, all: list, more: list.length - Math.min(list.length, max - (list.length > max ? 1 : 0)), total: list.length, calls: list.reduce((sum, node) => sum + node.calls, 0), running: list.reduce((sum, node) => sum + node.running, 0) };
 }
 
-// Geometry for the plugin map, a tree read top-down: the user's request comes in at the top, the harness (with its model)
-// takes it, and the plugins it used fan out below it on an arc. The selected plugin's tools, files and subagents branch
-// out beside it, on its outer side. The view box is fixed (GRAPH.view): it already holds the widest branch, so selecting
-// a plugin never rescales the map, and plugins keep their places.
+// Sizes for the items under a plugin (names are clipped to nameChars; at most maxItems branches, maxTools tools).
 export const GRAPH = { size: 480, cx: 240, cy: 204, ring: 140, node: 21, core: 44, user: { x: 240, y: 40, r: 18 },
   arc: 0.6, maxItems: 6, maxTools: 4, maxFiles: 2, pill: 22, gap: 4, toolR: 11, fileR: 9, nameChars: 14,
   view: { x: -82, y: 0, w: 644, h: 540 } };
@@ -372,96 +369,219 @@ export function toolTextWidth(tool) { return textWidth({ kind: 'tool', tool }); 
 function itemRadius(entry) { return entry.target ? GRAPH.fileR : GRAPH.toolR; }
 export function pillWidth(tool) { return Math.round(GRAPH.toolR * 2 + 6 + toolTextWidth(tool)); }
 // Which children the selected plugin shows: its busiest tools (subagents included), a skill tool followed by its skills.
-export function branchItems(node) {
+// With `all`, every tool shows (the map's "+N tools" opened); otherwise the busiest few.
+export function branchItems(node, all = false) {
   if (node.group) {
     // The group's branches are its plugins, each drawn like a tool: icon, name, calls.
     const items = node.members.slice(0, GRAPH.maxItems).map(member => ({ kind: 'plugin', plugin: member, tool: { tool: member.label, station: member.station, calls: member.calls, running: member.running, errors: member.errors }, depth: 0 }));
     return { items, hidden: Math.max(0, node.members.length - items.length) };
   }
   const items = [];
-  const tools = node.tools.slice(0, GRAPH.maxTools);
+  const cap = all ? Infinity : GRAPH.maxItems;
+  const tools = all ? node.tools : node.tools.slice(0, GRAPH.maxTools);
   for (const tool of tools) {
-    if (items.length >= GRAPH.maxItems) break;
+    if (items.length >= cap) break;
     items.push({ kind: tool.kind ?? (tool.station === 'agents' ? 'agent' : 'tool'), tool, depth: 0 });
     // Files a tool touched stay in its log, not on the map; skills it ran branch off it.
     for (const file of tool.targetKind === 'skill' ? (tool.files ?? []).slice(0, GRAPH.maxFiles) : []) {
-      if (items.length >= GRAPH.maxItems) break;
+      if (items.length >= cap) break;
       items.push({ kind: tool.targetKind ?? 'file', tool, file, depth: 1, target: true });
     }
   }
   const toolsShown = new Set(items.map(item => item.tool)).size;
   return { items, hidden: Math.max(0, node.tools.length - toolsShown) };
 }
-export function graphLayout(nodes, selected = null) {
-  const count = Math.max(1, nodes.length);
-  const ring = count <= 3 ? GRAPH.ring - 15 : GRAPH.ring;
-  // The arc leaves the top open for the request coming from the user.
-  const from = -GRAPH.arc, span = Math.PI + 2 * GRAPH.arc;
-  const placed = nodes.map((node, index) => {
-    const angle = from + (index + 0.5) * span / count;
-    return { node, angle, x: GRAPH.cx + ring * Math.cos(angle), y: GRAPH.cy + ring * Math.sin(angle) };
+// ---- Work tree: what the harness is doing, drawn as a tree that spreads out evenly, top-down. ----
+// Four tiers, each in its own band: the user, the harness, the jobs it does without any plugin, and the plugins it called.
+// The trunk runs straight down the middle; each tier fans its nodes out across the width. The opened plugin's tools
+// spread under it. The width is fixed, so opening a branch only grows the tree downward and never rescales it.
+export const TREE = { w: 440, user: { r: 16 }, core: { r: 26 }, r1: 16, r2: 11, r3: 9, perRow: 6, slot: 70, side: 8,
+  drop: 26, label: 28, band: 18, foot: 14, kindMax: 3, row2: 54, head: 22, inset: 4, gap: 10, top: 4, chars: 11 };
+export const TIERS = ['user', 'core', 'jobs', 'plugins'];
+// The kinds of work a plugin does, by the station of its busiest tool; control plugins are a kind of their own.
+const CATEGORY = { files: 'files', shell: 'shell', network: 'web', browser: 'web', skills: 'skills', agents: 'skills', you: 'you' };
+export const CATEGORIES = ['files', 'shell', 'web', 'skills', 'you', 'other'];
+export const categoryOf = node => node.control ? 'control' : CATEGORY[node.station] ?? 'other';
+export const JOBS = ['model', 'context', 'memory', 'retry'];
+const JOB_STATION = { model: 'model', context: 'hooks', memory: 'memory', retry: 'model' };
+const isCompaction = row => String(row.id ?? '').startsWith('compaction:');
+export function jobOf(row) {
+  if (!row) return null;
+  if (row.kind === 'model') return 'model';
+  if (row.kind === 'retry') return 'retry';
+  if (isCompaction(row) || (row.kind === 'context' && row.station === 'memory')) return 'memory';
+  if (row.kind === 'context') return 'context';
+  return null;
+}
+// Context is injected at once (it has no running time), so a fresh injection counts as live for a moment.
+const FRESH = 2500;
+// What the harness is doing now, and the jobs it does without any plugin. Only retained rows: counts are recent ones.
+export function harnessActivity(rows = [], now = Date.now()) {
+  const list = (Array.isArray(rows) ? rows : []).filter(row => row && typeof row === 'object');
+  const fresh = row => row.status === 'running' || (row.kind === 'context' && Number.isFinite(row.start) && now - row.start >= 0 && now - row.start < FRESH);
+  const jobs = JOBS.map(key => {
+    const own = list.filter(row => jobOf(row) === key);
+    const live = own.filter(fresh);
+    const last = own.at(-1) ?? null;
+    return { key, station: JOB_STATION[key], calls: own.length, running: live.length, errors: own.filter(row => row.status === 'error').length, last, live: live.at(-1) ?? null };
   });
-  const focus = placed.find(item => item.node.key === selected) ?? placed.find(item => item.node.group && item.node.members.some(member => member.key === selected)) ?? null;
-  let tools = [], wires = [], hidden = 0;
-  const f = value => value.toFixed(1);
-  if (focus) {
-    const R = GRAPH.node, branch = branchItems(focus.node);
-    hidden = branch.hidden;
-    const list = branch.items;
-    const c = Math.cos(focus.angle), sn = Math.sin(focus.angle);
-    const make = (entry, cx, y, dir, side) => {
-      const r = itemRadius(entry), text = textWidth(entry);
-      const beside = side === 'right' || side === 'left';
-      const width = beside ? r * 2 + 6 + text : Math.max(2 * r, text);
-      const left = side === 'right' ? cx - r : side === 'left' ? cx + r - width : cx - width / 2;
-      return { ...entry, label: itemLabel(entry), cx, y, r, dir, side, width, left, top: y - r, bottom: beside ? y + r : y + r + 26 };
-    };
-    if (Math.abs(c) > 0.35) {
-      // Side plugin: a column on its outer side, bowing outward; files sit one step further out, under their tool.
-      const dir = c > 0 ? 1 : -1, step = GRAPH.pill + GRAPH.gap, span = list.length * step - GRAPH.gap;
-      const top = Math.abs(sn) < 0.35 ? focus.y - span / 2 : sn < 0 ? focus.y + 10 - span : focus.y - 2;
-      const mid = (list.length - 1) / 2, bulge = list.length > 2 ? 10 : 0, base = focus.x + dir * (R + 18);
-      tools = list.map((entry, index) => {
-        const along = mid > 0 ? (index - mid) / mid : 0;
-        const cx = base + dir * (GRAPH.toolR + bulge * (1 - along * along) + (entry.depth ? 18 : 0));
-        return make(entry, cx, top + index * step + GRAPH.pill / 2, dir, dir > 0 ? 'right' : 'left');
-      });
-    } else {
-      // Plugin at the bottom of the arc: rows of three under its own label, names under each item.
-      const perRow = 3, lines = [];
-      for (let i = 0; i < list.length; i += perRow) lines.push(list.slice(i, i + perRow));
-      lines.forEach((line, row) => {
-        const slot = line.map(entry => Math.max(2 * itemRadius(entry), textWidth(entry)) + 10);
-        const total = slot.reduce((sum, width) => sum + width, 0);
-        let x = focus.x - total / 2;
-        const y = focus.y + R + 48 + row * 52;
-        line.forEach((entry, index) => { tools.push(make(entry, x + slot[index] / 2, y, 0, 'below')); x += slot[index]; });
-      });
+  const running = list.filter(row => row.status === 'running');
+  const tools = running.filter(row => row.kind === 'tool');
+  const model = running.findLast(row => row.kind === 'model') ?? null;
+  const job = key => jobs.find(item => item.key === key);
+  const lastRow = list.reduce((best, row) => !best || (row.endSeq ?? row.seq ?? 0) > (best.endSeq ?? best.seq ?? 0) ? row : best, null);
+  let phase = 'idle';
+  if (running.some(isCompaction)) phase = 'compact';
+  else if (running.some(row => row.kind === 'retry')) phase = 'retry';
+  else if (tools.length) phase = 'tool';
+  else if (model) phase = 'model';
+  else if (job('context')?.running) phase = 'context';
+  // Between a tool's result and the next model step the harness is handing the results back.
+  else if (lastRow?.kind === 'tool' && Number.isFinite(lastRow.end) && now - lastRow.end >= 0 && now - lastRow.end < FRESH) phase = 'handoff';
+  const at = model ?? tools.at(-1) ?? lastRow;
+  return { phase, jobs, tools, model, turn: at?.turn ?? null, step: at?.step ?? null };
+}
+// `expand.kinds`: the kinds opened to show all their plugins; `expand.tools`: the opened plugin shows all its tools.
+export function treeLayout(nodes, jobs = [], selected = null, expand = {}) {
+  const T = TREE, f = value => value.toFixed(1), cx = T.w / 2;
+  // A tree branch: leaves the parent's bottom, eases down and lands on the child's top.
+  const curve = (px, py, x, y) => { const m = (py + y) / 2; return `C${f(px)},${f(m)} ${f(x)},${f(m)} ${f(x)},${f(y)}`; };
+  const branch = (px, py, x, y) => `M${f(px)},${f(py)} ${curve(px, py, x, y)}`;
+  // Even spread across the width; a row with an even count leaves the middle free for the trunk.
+  const spread = count => { const slot = (T.w - 2 * T.side) / count; return Array.from({ length: count }, (_, i) => T.side + slot * (i + 0.5)); };
+  const tiers = [], rows = [], wires = [];
+  let y = T.top, hidden = 0, focus = null;
+  const open = key => { tiers.push({ key, top: y }); y += T.head; };
+  const close = () => { y += T.inset; tiers.at(-1).bottom = y; y += T.gap; };
+  open('user'); const user = { x: cx, y: y + T.user.r, r: T.user.r }; y += 2 * T.user.r; close();
+  open('core'); const core = { x: cx, y: y + T.core.r, r: T.core.r }; y += 2 * T.core.r; close();
+  const from = { x: cx, y: core.y + core.r };
+  if (jobs.length) {
+    open('jobs');
+    // The trunk drops below the tier's name before it fans out, so branches never cross the label.
+    const join = y, cy = y + T.drop + T.r1;
+    spread(jobs.length).forEach((x, i) => {
+      const job = jobs[i];
+      rows.push({ type: 'job', key: 'job:' + job.key, job, x, y: cy, r: T.r1 });
+      wires.push({ key: 'job:' + job.key, d: `M${f(from.x)},${f(from.y)} L${f(cx)},${f(join)} ${curve(cx, join, x, cy - T.r1)}`, running: job.running > 0, kind: 'job', dim: selected !== null && selected !== 'job:' + job.key });
+    });
+    y += T.drop + 2 * T.r1 + T.label; close();
+  }
+  open('plugins');
+  const groups = [], bands = [];
+  if (!nodes.length) y += T.drop + 2 * T.r1 + T.label;
+  // Work plugins come first, gathered by the kind of work they do (files, shell, web…); within a kind they keep the
+  // order they were first used in. Control plugins (they configure or inspect the harness) get their own row below.
+  const lines = [];
+  let line = [];
+  const used = () => line.reduce((sum, part) => sum + part.nodes.length, 0);
+  const flush = () => { if (line.length) lines.push({ control: false, parts: line }); line = []; };
+  const wide = new Set(expand.kinds ?? []);
+  for (const cat of CATEGORIES) {
+    let rest = nodes.filter(node => !node.control && categoryOf(node) === cat);
+    // A kind with many plugins shows its first few (and any selected or running one) and a "+N" chip that opens it in
+    // place; opened, the chip stays at the end to close it again.
+    if (rest.length > T.kindMax) {
+      const shown = wide.has(cat) ? rest : rest.filter((node, i) => i < T.kindMax || node.running > 0 || node.key === selected || (node.group && node.members.some(member => member.key === selected)));
+      const tucked = rest.filter(node => !shown.includes(node));
+      const sum = field => tucked.reduce((total, node) => total + (node[field] ?? 0), 0);
+      rest = [...shown, { key: 'kind:' + cat, chip: true, category: cat, hidden: tucked.length, open: wide.has(cat), total: rest.length, calls: sum('calls'), running: sum('running'), errors: sum('errors') }];
     }
-    // Wires: a tool (or subagent) branches from the plugin's rim; a file branches from the tool that touched it.
-    for (const item of tools) {
-      const parent = item.depth ? tools.find(other => other.depth === 0 && other.tool === item.tool) : null;
-      const running = item.target ? item.file.running > 0 : item.tool.running > 0;
-      const key = item.plugin ? `plugin:${item.plugin.key}` : item.target ? `${item.tool.tool}/${item.file.name}` : item.tool.tool;
-      if (parent) {
-        const sx = parent.cx, sy = parent.y + parent.r;
-        const ex = item.side === 'below' ? item.cx : item.cx - item.dir * item.r, ey = item.side === 'below' ? item.y - item.r : item.y;
-        wires.push({ d: `M${f(sx)},${f(sy)} C${f(sx)},${f(ey)} ${f(sx)},${f(ey)} ${f(ex)},${f(ey)}`, running, tool: key, file: true });
-        continue;
-      }
-      if (item.side === 'below') {
-        // From the plugin's lower sides, round its label, down to the item.
-        const lean = item.cx >= focus.x ? 1 : -1, a = 1.15;
-        const sx = focus.x + lean * R * Math.sin(a), sy = focus.y + R * Math.cos(a), ex = item.cx, ey = item.y - item.r;
-        wires.push({ d: `M${f(sx)},${f(sy)} C${f(sx + lean * 22)},${f(sy + 14)} ${f(ex)},${f(ey - 26)} ${f(ex)},${f(ey)}`, running, tool: key });
-        continue;
-      }
-      const dir = item.dir;
-      const angle = Math.max(-0.7, Math.min(0.7, Math.atan2(item.y - focus.y, (item.cx - focus.x) * dir)));
-      const sx = focus.x + dir * R * Math.cos(angle), sy = focus.y + R * Math.sin(angle), ex = item.cx - dir * item.r, ey = item.y;
-      const pull = Math.max(12, Math.abs(ex - sx) * 0.55);
-      wires.push({ d: `M${f(sx)},${f(sy)} C${f(sx + dir * pull)},${f(sy + Math.sin(angle) * pull * 0.4)} ${f(ex - dir * pull)},${f(ey)} ${f(ex)},${f(ey)}`, running, tool: key });
+    while (rest.length) {
+      if (used() >= T.perRow) flush();
+      // A kind stays whole on one row when a fresh row can hold it.
+      if (rest.length > T.perRow - used() && line.length && rest.length <= T.perRow) { flush(); continue; }
+      const room = T.perRow - used();
+      line.push({ cat, nodes: rest.slice(0, room) }); rest = rest.slice(room);
     }
   }
-  return { placed, focus, tools, wires, hidden, viewBox: GRAPH.view };
+  flush();
+  const control = nodes.filter(node => node.control);
+  for (let i = 0; i < control.length; i += T.perRow) lines.push({ control: true, parts: [{ cat: 'control', nodes: control.slice(i, i + T.perRow) }] });
+  // Where a row's nodes go. A row the trunk runs through keeps the middle free: an even number of slots, padded at the
+  // ends, so that the middle falls between two kinds rather than inside one where it can.
+  const arrange = (sizes, through) => {
+    const n = sizes.reduce((sum, size) => sum + size, 0);
+    if (!through) return { slots: n, pad: 0 };
+    for (let slots = n; slots <= Math.max(n, T.perRow); slots++) {
+      if (slots % 2) continue;
+      let best = null, prefix = 0;
+      for (let j = 0; j <= sizes.length; j++) {
+        if (j) prefix += sizes[j - 1];
+        const pad = slots / 2 - prefix, tail = slots - n - pad;
+        if (pad >= 0 && tail >= 0 && (!best || Math.abs(pad - tail) < Math.abs(best.pad - best.tail))) best = { slots, pad, tail };
+      }
+      if (best) return best;
+    }
+    return { slots: n + (n % 2), pad: 0 };
+  };
+  // Items under the opened plugin sit on a fixed grid of even slots (the middle stays free), in the window nearest it.
+  const grid = spread(T.perRow);
+  const near = (k, x) => {
+    let best = 0;
+    for (let s = 0; s + k <= grid.length; s++) if (Math.abs((grid[s] + grid[s + k - 1]) / 2 - x) < Math.abs((grid[best] + grid[best + k - 1]) / 2 - x)) best = s;
+    return grid.slice(best, best + k);
+  };
+  const openItems = () => {
+    const all = !!expand.tools;
+    const list = branchItems(focus.node, all);
+    hidden = list.hidden;
+    // All tools, when opened, wrap onto rows of six; the skills they ran follow on their own rows.
+    const top = list.items.filter(entry => !entry.depth), low = list.items.filter(entry => entry.depth);
+    const chunks = [];
+    for (let i = 0; i < top.length; i += T.perRow) chunks.push([top.slice(i, i + T.perRow), T.r2]);
+    for (let i = 0; i < low.length; i += T.perRow) chunks.push([low.slice(i, i + T.perRow), T.r3]);
+    const placed = new Map();
+    for (const [group, r] of chunks) {
+      if (!group.length) continue;
+      const cy = y + T.drop - 6 + r;
+      const parents = group.map(entry => entry.depth ? placed.get(entry.tool) : focus);
+      near(group.length, parents.reduce((sum, parent) => sum + parent.x, 0) / parents.length).forEach((x, i) => {
+        const entry = group[i], parent = parents[i];
+        const item = { type: 'item', key: entry.plugin ? 'm:' + entry.plugin.key : (entry.target ? 'f:' + entry.tool.tool + '/' + entry.file.name : 't:' + entry.tool.tool), ...entry, x, y: cy, r };
+        const running = entry.target ? entry.file.running > 0 : entry.tool.running > 0;
+        wires.push({ key: 'i:' + item.key, d: branch(parent.x, parent.y + parent.r + (parent === focus ? 28 + (focus.node.control ? 0 : T.foot) : 26), x, cy - r), running, kind: 'item', file: !!entry.depth, tool: item.key });
+        rows.push(item);
+        if (!entry.depth) placed.set(entry.tool, item);
+      });
+      y += T.drop - 6 + 2 * r + T.label;
+    }
+    const extra = focus.node.group ? 0 : focus.node.tools.length - GRAPH.maxTools;
+    if (hidden || (all && extra > 0)) { rows.push({ type: 'more', key: 'more', x: T.w - T.side, y: y - 2, hidden, open: all && !hidden, group: !!focus.node.group }); y += 14; }
+  };
+  lines.forEach((row, index) => {
+    if (row.control) { if (index) y += 10; bands.push({ key: 'control', top: y }); y += T.band; }
+    const sizes = row.parts.map(part => part.nodes.length);
+    const { slots, pad } = arrange(sizes, index < lines.length - 1);
+    const xs = spread(slots).slice(pad);
+    const join = y, cy = y + T.drop + T.r1;
+    let at = 0, opened = false;
+    for (const part of row.parts) {
+      const first = xs[at];
+      for (const node of part.nodes) {
+        const x = xs[at++];
+        if (node.chip) {
+          rows.push({ type: 'chip', key: node.key, chip: node, x, y: cy, r: T.r1 - 3, category: part.cat });
+          wires.push({ key: 'p:' + node.key, d: `M${f(from.x)},${f(from.y)} L${f(cx)},${f(join)} ${curve(cx, join, x, cy - T.r1 + 3)}`, running: node.running > 0 && !node.open, kind: 'chip', dim: selected !== null });
+          continue;
+        }
+        const isSel = selected === node.key || (node.group && node.members.some(member => member.key === selected));
+        const item = { type: 'plugin', key: node.key, node, x, y: cy, r: T.r1, selected: isSel, category: part.cat };
+        rows.push(item);
+        if (isSel) { focus = item; opened = true; }
+        wires.push({ key: 'p:' + node.key, d: `M${f(from.x)},${f(from.y)} L${f(cx)},${f(join)} ${curve(cx, join, x, cy - T.r1)}`, running: node.running > 0, kind: 'plugin', control: !!node.control, dim: selected !== null && !isSel });
+      }
+      if (!row.control) {
+        const last = xs[at - 1], mid = (first + last) / 2;
+        // Under each kind: a thin rule spanning its plugins, with the kind's name on it.
+        groups.push({ key: part.cat + ':' + index, category: part.cat, x0: first - T.slot / 2 + 8, x1: last + T.slot / 2 - 8, mid, y: cy + T.r1 + T.label + 2 });
+      }
+    }
+    y += T.drop + 2 * T.r1 + T.label + (row.control ? 0 : T.foot);
+    // The opened plugin's tools spread right under its own row, before the rows that follow.
+    if (opened) openItems();
+    if (row.control) { y += 2; bands.at(-1).bottom = y; }
+  });
+  close();
+  return { user, core, rows, wires, tiers, groups, bands, focus, hidden, width: T.w, height: Math.ceil(y - T.gap + T.top) };
 }
