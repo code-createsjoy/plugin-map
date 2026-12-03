@@ -284,10 +284,19 @@ test('work map: harness in the centre, clicking a plugin shows its tools, work a
   assert.equal(nodes.length, 3, 'one node per plugin called');
   const jobs = find(tree, node => node.props?.className === 'pm-node pm-job');
   assert.deepEqual(jobs.map(node => node.props['aria-label'].split(' · ')[0]), ['Gọi model', 'Nạp ngữ cảnh', 'Nén ngữ cảnh', 'Gọi lại model'], 'the jobs the harness does itself have their own tier');
-  assert.deepEqual(find(tree, node => node.props?.className === 'pm-tier').map(node => node.props['data-tier']), ['user', 'core', 'jobs', 'plugins'], 'four tiers, top-down');
+  assert.deepEqual(find(tree, node => node.props?.className === 'pm-tier pm-cap').map(node => node.props['data-tier']), ['user', 'core', 'jobs', 'plugins'], 'four tiers, top-down');
   assert.match(textOf(tree), /1 · Người dùng/);
   assert.match(textOf(tree), /3 · Việc không dùng plugin/);
   assert.match(textOf(tree), /4 · Plugin đã gọi · 3/);
+  // A feed row opens to the full record of that event: source, timing, turn and step, and what else ran in the step.
+  const rowButton = find(tree, node => node.props?.className === 'hm-row-text hm-row-open')[0];
+  rowButton.props.onClick();
+  tree = draw();
+  const feedDetail = find(tree, node => node.props?.className === 'hm-log-detail')[0];
+  assert.ok(feedDetail, 'the row expands');
+  for (const label of ['Trạng thái', 'Nguồn', 'Bắt đầu', 'Vị trí', 'Mã lượt gọi']) assert.match(textOf(feedDetail), new RegExp(label));
+  find(tree, node => node.props?.className === 'hm-row-text hm-row-open')[0].props.onClick();
+  tree = draw();
   assert.equal(find(tree, node => node.props?.className === 'pm-orbit' || node.props?.className === 'pm-core-ctx').length, 0, 'no decorations beyond plugins');
   assert.equal(find(tree, node => node.props?.className === 'pm-link' && node.props['data-running'] === true).length, 1, 'running plugins animate their link');
   const core = find(tree, node => node.props?.className === 'pm-core')[0];
