@@ -546,6 +546,15 @@ export function treeLayout(nodes, jobs = [], selected = null, expand = {}) {
     hidden = list.hidden;
     // All tools, when opened, wrap onto rows of six; the skills they ran follow on their own rows.
     const top = list.items.filter(entry => !entry.depth), low = list.items.filter(entry => entry.depth);
+    // More tools than shown: a "+N" chip takes the next slot in the tool row (like the plugin kinds' chip); opened, it
+    // becomes a "−" chip after the last tool.
+    const extra = focus.node.group ? 0 : focus.node.tools.length - GRAPH.maxTools;
+    const toolChip = !focus.node.group && (hidden > 0 || (all && extra > 0));
+    if (toolChip) {
+      const shown = new Set(top.map(entry => entry.tool));
+      const rest = focus.node.tools.filter(tool => !shown.has(tool));
+      top.push({ chip: true, hidden, open: all && !hidden, calls: rest.reduce((sum, tool) => sum + tool.calls, 0), running: rest.reduce((sum, tool) => sum + tool.running, 0) });
+    }
     const chunks = [];
     for (let i = 0; i < top.length; i += T.perRow) chunks.push([top.slice(i, i + T.perRow), T.r2]);
     for (let i = 0; i < low.length; i += T.perRow) chunks.push([low.slice(i, i + T.perRow), T.r3]);
@@ -556,6 +565,11 @@ export function treeLayout(nodes, jobs = [], selected = null, expand = {}) {
       const parents = group.map(entry => entry.depth ? placed.get(entry.tool) : focus);
       near(group.length, parents.reduce((sum, parent) => sum + parent.x, 0) / parents.length).forEach((x, i) => {
         const entry = group[i], parent = parents[i];
+        if (entry.chip) {
+          rows.push({ type: 'toolchip', key: 'toolchip', x, y: cy, r: r - 2, hidden: entry.hidden, open: entry.open, calls: entry.calls, running: entry.running });
+          wires.push({ key: 'i:toolchip', d: branch(parent.x, parent.y + parent.r + 28 + (focus.node.control ? 0 : T.foot), x, cy - r + 2), running: false, kind: 'item', chip: true, tool: 'toolchip' });
+          return;
+        }
         const item = { type: 'item', key: entry.plugin ? 'm:' + entry.plugin.key : (entry.target ? 'f:' + entry.tool.tool + '/' + entry.file.name : 't:' + entry.tool.tool), ...entry, x, y: cy, r };
         const running = entry.target ? entry.file.running > 0 : entry.tool.running > 0;
         wires.push({ key: 'i:' + item.key, d: branch(parent.x, parent.y + parent.r + (parent === focus ? 28 + (focus.node.control ? 0 : T.foot) : 26), x, cy - r), running, kind: 'item', file: !!entry.depth, tool: item.key });
@@ -564,8 +578,7 @@ export function treeLayout(nodes, jobs = [], selected = null, expand = {}) {
       });
       y += T.drop - 6 + 2 * r + T.label;
     }
-    const extra = focus.node.group ? 0 : focus.node.tools.length - GRAPH.maxTools;
-    if (hidden || (all && extra > 0)) { rows.push({ type: 'more', key: 'more', x: T.w - T.side, y: y - 2, hidden, open: all && !hidden, group: !!focus.node.group }); y += 14; }
+    if (focus.node.group && hidden) { rows.push({ type: 'more', key: 'more', x: T.w - T.side, y: y - 2, hidden, open: false, group: true }); y += 14; }
   };
   lines.forEach((row, index) => {
     if (row.control) { if (index) y += 10; bands.push({ key: 'control', top: y }); y += T.band; }

@@ -281,7 +281,7 @@ window.__ModuleLoader__.load({id:'@local/harness-map',factory(require){
       h('text',{className:'pm-count pm-rim',x:U.r+9,y:11},center.request?t('pmRequest'):center.turn===null||center.turn===undefined?t('pmIdle'):`${t('turn')} ${center.turn}`)));
     // Running branches are drawn last, so their colour sits on top of the shared trunk.
     for(const wire of [...L.wires].sort((a,b)=>Number(a.running)-Number(b.running))){
-      const cls=`pm-link${wire.kind==='job'?' pm-job-link':''}${wire.control?' pm-control':''}${wire.kind==='item'?' pm-wire':''}${wire.file?' pm-wire-file':''}`;
+      const cls=`pm-link${wire.kind==='job'?' pm-job-link':''}${wire.control?' pm-control':''}${wire.kind==='item'?' pm-wire':''}${wire.file?' pm-wire-file':''}${wire.chip?' pm-wire-file':''}`;
       links.push(h('path',{key:'w:'+wire.key,className:cls,d:wire.d,'data-running':wire.running,'data-dim':!!wire.dim&&!wire.running}));
       flows.push(dot(wire.d,'d:'+wire.key,wire.running));
     }
@@ -316,7 +316,8 @@ window.__ModuleLoader__.load({id:'@local/harness-map',factory(require){
       if(row.type==='plugin'){
         const node=row.node,isSel=row.selected,dim=!!selected&&!isSel&&!(node.running>0);
         const red=alarm(node.key,node.errors,node.calls,node.running,isSel),tone=node.running>0?'run':red?'err':isSel?'sel':'idle';
-        const name=node.group?t('pmGroup').replace('{n}',String(node.members.length)):node.control&&CONTROL_NAMES[node.key]?t(CONTROL_NAMES[node.key]):node.label;
+        // DSH plugins go by a short badge (fs, pwsh); yours by their own title or full name, which the short badge would cut.
+        const name=node.group?t('pmGroup').replace('{n}',String(node.members.length)):node.control&&CONTROL_NAMES[node.key]?t(CONTROL_NAMES[node.key]):node.own&&node.moduleName?pmTitle(ctx,t,node):node.label;
         const title=node.group?t('pmGroupHint').replace('{n}',String(node.members.length)):`${pmTitle(ctx,t,node)}${node.control?`\n${t('pmControlHint')}`:''}`;
         const line=node.now?`▶ ${node.now}`:`${node.calls} ${t('hvCalls')}`;
         const pick=()=>onSelect(isSel?null:node.key);
@@ -339,6 +340,17 @@ window.__ModuleLoader__.load({id:'@local/harness-map',factory(require){
         continue;
       }
       // "+N" inside a kind with many plugins: opens the kind in place to show all of them, and closes it again.
+      if(row.type==='toolchip'){
+        const toggle=()=>onTools(!row.open);
+        const label=row.open?t('pmKindLess'):t('pmToolChipMore').replace('{n}',String(row.hidden));
+        nodes.push(h('g',{key:'n:toolchip',className:'pm-node pm-chip',transform:`translate(${row.x.toFixed(1)},${row.y.toFixed(1)})`,role:'button',tabIndex:0,'aria-expanded':!!row.open,'aria-label':label,'data-tone':row.running>0&&!row.open?'run':'idle',onClick:event=>{event.stopPropagation();toggle();},onKeyDown:keyed(toggle)},
+          h('title',null,row.open?t('pmToolsLess'):t('pmToolsMore').replace('{n}',String(row.hidden))),
+          h('circle',{className:'pm-body pm-chip-body',r:row.r}),
+          h('text',{className:'pm-chip-text',y:4},row.open?'−':`+${row.hidden}`),
+          h('text',{className:'pm-count pm-rim',y:row.r+13},label),
+          !row.open&&h('text',{className:'pm-count pm-rim',y:row.r+24},`${row.calls} ${t('hvCalls')}`)));
+        continue;
+      }
       if(row.type==='chip'){
         const chip=row.chip,toggle=()=>onKind(chip.category);
         const label=chip.open?t('pmKindLess'):t('pmKindMore').replace('{n}',String(chip.hidden));

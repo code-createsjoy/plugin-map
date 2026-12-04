@@ -571,10 +571,15 @@ test('many plugins of a kind fold behind a "+N" chip that opens in place; "+N to
   const wide = {key: 'fs', station: 'files', calls: 9, running: 0, errors: 0, tools: names.map(tool => ({tool, calls: 1, running: 0, errors: 0, kind: 'tool', targetKind: 'file', files: []}))};
   layout = treeLayout([wide], [], 'fs');
   assert.equal(layout.rows.filter(row => row.type === 'item').length, GRAPH.maxTools);
-  assert.deepEqual(layout.rows.filter(row => row.type === 'more').map(row => [row.hidden, row.open]), [[3, false]]);
+  const toolChip = layout.rows.find(row => row.type === 'toolchip');
+  assert.deepEqual([toolChip.hidden, toolChip.open, toolChip.calls], [3, false, 3], 'the hidden tools fold behind a "+N" toolChip');
+  assert.equal(toolChip.y, layout.rows.find(row => row.type === 'item').y, 'the toolChip takes a slot in the tool row');
+  assert.ok(layout.rows.filter(row => row.type === 'item').every(row => Math.abs(row.x - toolChip.x) >= 50), 'it never sits on a tool label');
+  assert.ok(layout.wires.some(wire => wire.key === 'i:toolchip'));
+  assert.equal(layout.rows.filter(row => row.type === 'more').length, 0);
   layout = treeLayout([wide], [], 'fs', {tools: true});
   const items = layout.rows.filter(row => row.type === 'item');
   assert.equal(items.length, 7, 'opened, every tool shows');
   assert.equal(new Set(items.map(row => row.y)).size, 2, 'six to a row');
-  assert.deepEqual(layout.rows.filter(row => row.type === 'more').map(row => [row.hidden, row.open]), [[0, true]], 'with a link to show fewer');
+  assert.deepEqual(layout.rows.filter(row => row.type === 'toolchip').map(row => [row.hidden, row.open]), [[0, true]], 'with a chip to show fewer');
 });
