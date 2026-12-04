@@ -29,7 +29,7 @@ export const stateSchema = z.object({
 
 export async function apply(ctx) {
   await ctx.sessionProjections.register({
-    key: 'harnessMap', stateVersion: 8, stateSchema,
+    key: 'harnessMap', stateVersion: 9, stateSchema,
     init: () => initState(), apply: applyEvent,
     wire: { viewSchema: stateSchema, view: state => state, summary: false },
   });

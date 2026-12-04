@@ -73,6 +73,7 @@ export function harnessModel(snapshot, rows = [], toolTotals = null) {
       plugins.set(key, plugin);
     }
     if (plugin.title === undefined && row.meta?.title !== undefined) plugin.title = row.meta.title;
+    if (plugin.icon === undefined && typeof row.meta?.icon === 'string' && /^data:image\/(?:png|jpeg|gif|webp|svg\+xml);base64,/.test(row.meta.icon)) plugin.icon = row.meta.icon;
     if (plugin.description === undefined && row.meta?.description !== undefined) plugin.description = row.meta.description;
     if (source === 'loader') plugin.loader.push({ entryId: row.entryId, enabled: row.enabled !== false, fiberPhase: row.fiberPhase ?? null, diagnostic: typeof row.diagnostic === 'string' ? row.diagnostic : null });
     else plugin.presets.push({ id: preset.id, name: preset.name ?? preset.id, isDefault: preset.isDefault === true, entryId: row.entryId ?? null, enabled: row.enabled, condition: row.condition ?? null, fiberPhase: row.fiberPhase ?? null });
@@ -196,6 +197,18 @@ export function mapPlugins(snapshot, rows = [], max = 2, totals = null) {
 }
 // Readable short names: drop the dsh-/tool-/experimental- prefixes, keep up to 8 characters,
 // and fall back to more of the name when two badges of one station would read the same.
+// Tools DSH ships are in TOOL_OWNERS; MCP tools fold to one marker. Anything else came from a plugin you added.
+export const isOwnTool = tool => typeof tool === 'string' && tool !== 'mcp__*' && !Object.hasOwn(TOOL_OWNERS, tool);
+const slug = value => value.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+export function guessOwner(tool, moduleNames) {
+  const name = slug(tool);
+  let best = null, size = 0;
+  for (const moduleName of moduleNames) {
+    const base = slug(String(moduleName).split('/').pop().replace(/^(?:dsh-)?(?:plugin-|tool-)?/, ''));
+    if (base.length >= 3 && (name === base || name.startsWith(base + '_')) && base.length > size) { best = moduleName; size = base.length; }
+  }
+  return best;
+}
 export function badgeLabels(moduleNames) {
   const base = moduleNames.map(name => shortName(name).replace(/^(?:tool|experimental|client-ui)-/, ''));
   const short = base.map(name => name.split('-')[0].slice(0, 8));
@@ -274,7 +287,9 @@ export function pluginGraph(snapshot, rows = [], toolTotals = null, max = 6) {
   const ownerOf = tool => {
     if (tool === null || tool === undefined) return 'other';
     const candidates = toolOwners(tool);
-    if (!candidates.length) return 'other';
+    // A tool DSH does not ship (your own plugins): its owner is the installed plugin whose name the tool starts with
+    // (harness_bench_scan → @local/harness-bench). With no such plugin the tool stands on the map by itself.
+    if (!candidates.length) return isOwnTool(tool) ? guessOwner(tool, known ? [...known.keys()] : []) ?? 'tool:' + tool : 'other';
     if (!known) return candidates[0];
     const present = candidates.filter(name => known.has(name));
     const live = present.filter(name => ['active', 'loading', 'pending'].includes(known.get(name).phase));
@@ -304,7 +319,9 @@ export function pluginGraph(snapshot, rows = [], toolTotals = null, max = 6) {
     // The map shows plugins only: calls whose plugin cannot be named are left to the feed.
     if (owner === 'other') continue;
     const plugin = known?.get(owner);
-    const node = nodes.get(owner) ?? nodes.set(owner, { key: owner, moduleName: owner === 'other' ? null : owner, title: plugin?.title, phase: plugin?.phase ?? (owner === 'other' ? 'none' : 'active'), layer: owner === 'other' ? 'core' : layerOf(owner), calls: 0, running: 0, errors: 0, last: null, tools: [], recent: [] }).get(owner);
+    const loose = owner.startsWith('tool:');
+    const node = nodes.get(owner) ?? nodes.set(owner, { key: owner, moduleName: owner === 'other' || loose ? null : owner, title: plugin?.title ?? (loose ? item.tool : undefined),
+      own: loose || !owner.startsWith('@deepseek-ai/'), icon: plugin?.icon ?? null, phase: plugin?.phase ?? (owner === 'other' ? 'none' : 'active'), layer: owner === 'other' ? 'core' : layerOf(owner), calls: 0, running: 0, errors: 0, last: null, tools: [], recent: [] }).get(owner);
     node.calls += item.calls; node.running += item.running; node.errors += item.errors;
     if (item.last !== null && (node.last === null || item.last > node.last)) node.last = item.last;
     node.first = Math.min(node.first ?? Infinity, item.first);
@@ -343,7 +360,7 @@ export function pluginGraph(snapshot, rows = [], toolTotals = null, max = 6) {
   // Places are stable for the whole session: plugins keep the order they were first used in; a new one joins the end.
   list.sort((a, b) => a.first - b.first || String(a.key).localeCompare(String(b.key)));
   const labels = badgeLabels(list.map(node => node.moduleName ?? 'other'));
-  list.forEach((node, index) => { node.label = node.key === 'other' ? null : labels[index]; });
+  list.forEach((node, index) => { node.label = node.key === 'other' ? null : node.key.startsWith('tool:') ? node.key.slice(5) : labels[index]; });
   // Past `max` plugins, the last place becomes a group: the later plugins fold into it and fan out when it is opened.
   let shown = list;
   if (list.length > max) {
@@ -400,8 +417,9 @@ export const TREE = { w: 440, user: { r: 16 }, core: { r: 26 }, r1: 16, r2: 11, 
 export const TIERS = ['user', 'core', 'jobs', 'plugins'];
 // The kinds of work a plugin does, by the station of its busiest tool; control plugins are a kind of their own.
 const CATEGORY = { files: 'files', shell: 'shell', network: 'web', browser: 'web', skills: 'skills', agents: 'skills', you: 'you' };
-export const CATEGORIES = ['files', 'shell', 'web', 'skills', 'you', 'other'];
-export const categoryOf = node => node.control ? 'control' : CATEGORY[node.station] ?? 'other';
+export const CATEGORIES = ['files', 'shell', 'web', 'skills', 'you', 'own', 'other'];
+// Your own plugins have their own kind unless their tools clearly do file, shell or web work.
+export const categoryOf = node => node.control ? 'control' : CATEGORY[node.station] ?? (node.own ? 'own' : 'other');
 export const JOBS = ['model', 'context', 'memory', 'retry'];
 const JOB_STATION = { model: 'model', context: 'hooks', memory: 'memory', retry: 'model' };
 const isCompaction = row => String(row.id ?? '').startsWith('compaction:');

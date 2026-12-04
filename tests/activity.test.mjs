@@ -69,7 +69,8 @@ test('only exact allowlisted skill names become latest after success', () => {
 test('privacy canaries from all event payload fields never enter retained state', () => {
   const secret = 'PRIVATE_CANARY_79myPass';
   const state = fold([
-    call(secret, secret, JSON.stringify({path: secret, command: secret, content: secret})),
+    // A tool name is kept only when it is a plain identifier (a plugin's registered name); this one is not.
+    call(secret, secret + ' /x', JSON.stringify({path: secret, command: secret, content: secret})),
     result(secret, true, {error: {message: secret}}),
     call('skill-safe', 'skill', JSON.stringify({name: 'hf-build', extra: secret})),
     result('skill-safe', false, {message: {toolCallId: 'skill-safe', content: [{text: secret}]}}),
@@ -134,7 +135,9 @@ test('known runtime tools use static labels and operation allowlists while unkno
     assert.equal(state.rows[0].label,label);assert.equal(state.rows[0].action,action);assert.doesNotMatch(JSON.stringify(state),/CANARY/);
   }
   const model=fold([event('step/start',{turn:1,step:4})]);assert.equal(model.rows[0].action,'Processing model step');
-  const unknown=fold([call('unknown','PRIVATE_TOOL_CANARY','{"description":"PRIVATE_DESCRIPTION_CANARY"}')]);assert.equal(unknown.rows[0].action,null);assert.doesNotMatch(JSON.stringify(unknown),/CANARY/);
+  // A tool from a plugin you added keeps its plain name (so the map can show that plugin), never its arguments.
+  const unknown=fold([call('unknown','my_plugin_tool','{"description":"PRIVATE_DESCRIPTION_CANARY"}')]);assert.equal(unknown.rows[0].action,null);assert.equal(unknown.rows[0].tool,'my_plugin_tool');assert.doesNotMatch(JSON.stringify(unknown),/CANARY/);
+  const odd=fold([call('odd','has space/CANARY','{}')]);assert.equal(odd.rows[0].tool,null);assert.doesNotMatch(JSON.stringify(odd),/CANARY/);
 });
 
 test('unknown and prototype-like tool names get no raw label', () => {
@@ -143,6 +146,7 @@ test('unknown and prototype-like tool names get no raw label', () => {
     assert.equal(state.rows[0].label, 'Other');
     assert.equal(state.rows[0].station, 'other');
     assert.equal(state.counts.other, 1);
+    if (['constructor', '__proto__', 'toString'].includes(name)) assert.equal(state.rows[0].tool, null, 'prototype names are never kept');
   }
 });
 

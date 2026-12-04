@@ -1,6 +1,6 @@
 {
   "name": "@local/harness-map",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "private": true,
   "description": "Native DeepSeek Harness activity map with privacy-reduced session projections.",
   "repository": {

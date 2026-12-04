@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {harnessModel, layerOf, toolOwners, mapPlugins, badgeLabels, pluginGraph, treeLayout, harnessActivity, jobOf, branchItems, TREE, GRAPH, CONTROL_TOOLS, CONTROL_NAMES} from '../harness.js';
+import {categoryOf, guessOwner, isOwnTool, harnessModel, layerOf, toolOwners, mapPlugins, badgeLabels, pluginGraph, treeLayout, harnessActivity, jobOf, branchItems, TREE, GRAPH, CONTROL_TOOLS, CONTROL_NAMES} from '../harness.js';
 import {initState, applyEvent} from '../activity.js';
 
 const D = name => `@deepseek-ai/${name}`;
@@ -45,11 +45,35 @@ function session() {
   return state;
 }
 
-test('rows keep only allowlisted tool names; MCP folds to one marker', () => {
+test('your own plugins: owner guessed from the tool name, icon from the inventory', () => {
+  assert.equal(guessOwner('harness_bench_scan', ['@local/harness-bench', '@local/harness-map']), '@local/harness-bench');
+  assert.equal(guessOwner('whale_pet_feed', ['dsh-plugin-whale-pet']), 'dsh-plugin-whale-pet');
+  assert.equal(guessOwner('harness_map_x', ['@local/harness', '@local/harness-map']), '@local/harness-map', 'the longest matching name wins');
+  assert.equal(guessOwner('mapper', ['@local/map']), null, 'a name must end at a word boundary');
+  assert.equal(isOwnTool('read'), false);
+  assert.equal(isOwnTool('mcp__*'), false);
+  assert.equal(isOwnTool('harness_bench_scan'), true);
+  const icon = 'data:image/png;base64,iVBORw0KGgo=';
+  const own = {entries: [...snapshot.entries, {entryId: 'hb', moduleName: '@local/harness-bench', enabled: true, fiberPhase: 'active', meta: {title: 'Harness Bench', icon}},
+    {entryId: 'bad', moduleName: '@local/bad', enabled: true, fiberPhase: 'active', meta: {icon: 'javascript:alert(1)'}}]};
+  let state = initState();
+  for (const event of [ev('turn/start', {turn: 1}), ev('step/start', {turn: 1, step: 0}),
+    ev('tool/call', {turn: 1, step: 0, callId: 'h', name: 'harness_bench_scan', arguments: '{"source":"latest"}'}),
+    ev('tool/result', {turn: 1, step: 0, message: {toolCallId: 'h'}})]) state = applyEvent(state, event);
+  const graph = pluginGraph(own, state.rows, state.tools, Infinity);
+  const node = graph.nodes.find(item => item.key === '@local/harness-bench');
+  assert.ok(node, 'the call is credited to the installed plugin');
+  assert.equal(node.icon, icon);
+  assert.equal(node.own, true);
+  assert.equal(categoryOf(node), 'own');
+  assert.deepEqual(node.tools.map(tool => tool.tool), ['harness_bench_scan']);
+  assert.equal(harnessModel(own).plugins.find(plugin => plugin.key === '@local/bad').icon, undefined, 'only image data URLs are used');
+});
+
+test('rows keep plugin tool names; MCP folds to one marker', () => {
   const rows = session().rows.filter(row => row.kind === 'tool');
-  assert.deepEqual(rows.map(row => row.tool), ['read', 'bash', 'mcp__*', null]);
+  assert.deepEqual(rows.map(row => row.tool), ['read', 'bash', 'mcp__*', 'secret-unknown-tool']);
   assert.equal(JSON.stringify(rows).includes('private_server'), false);
-  assert.equal(JSON.stringify(rows).includes('secret-unknown-tool'), false);
 });
 
 test('layers classify module names and tool owners resolve against the loaded inventory', () => {
@@ -234,11 +258,16 @@ test('plugin graph: used plugins around the harness, tools grouped under their p
   assert.equal(fs.recent[0].detail, 'app.ts');
   const mcp = graph.nodes.find(node => node.key === D('dsh-mcp-client'));
   assert.equal(mcp.errors, 1);
-  assert.equal(graph.total, 3);
+  // A tool no DSH plugin ships stands on the map by itself, as one of yours, until its plugin can be named.
+  const loose = graph.nodes.find(node => node.key === 'tool:secret-unknown-tool');
+  assert.ok(loose && loose.own && loose.label === 'secret-unknown-tool');
+  assert.equal(categoryOf(loose), 'own');
+  assert.equal(categoryOf(fs), 'files', 'DSH plugins keep their kind');
+  assert.equal(graph.total, 4);
   // Without the inventory the static owner table still places the tools.
   assert.equal(pluginGraph(null, state.rows, state.tools).nodes.find(node => node.key === D('dsh-tool-fs')).calls, 1);
   const layout = treeLayout(graph.nodes, [], D('dsh-tool-fs'));
-  assert.equal(layout.rows.filter(row => row.type === 'plugin').length, 3);
+  assert.equal(layout.rows.filter(row => row.type === 'plugin').length, 4);
   assert.deepEqual(layout.rows.filter(row => row.type === 'item').map(item => [item.kind, item.target ? item.file.name : item.tool.tool]), [['tool', 'read']], 'files a tool touched are not drawn on the map');
   assert.equal(layout.focus.node.key, D('dsh-tool-fs'));
   const still = treeLayout(graph.nodes, [], null);
@@ -247,7 +276,46 @@ test('plugin graph: used plugins around the harness, tools grouped under their p
   assert.ok(read.y > Math.max(...layout.rows.filter(row => row.type === 'plugin').map(row => row.y)), 'its tools hang one level below the plugins');
   assert.ok(Math.abs(read.x - fsRow.x) <= (TREE.w - 2 * TREE.side) / TREE.perRow / 2 + 0.5, 'a single tool sits under its plugin, on the nearest slot');
   const plugins = layout.rows.filter(row => row.type === 'plugin');
-  assert.ok(new Set(plugins.map(row => row.y)).size === 1 && new Set(plugins.map(row => row.x)).size === 3, 'plugins spread out side by side in one row');
+  assert.ok(new Set(plugins.map(row => row.y)).size === 1 && new Set(plugins.map(row => row.x)).size === 4, 'plugins spread out side by side in one row');
+});
+
+test('error tone: red until you open the node, red for good when failures outnumber successes', () => {
+  const {React, render} = runtime();
+  let module;
+  globalThis.window = {__ModuleLoader__: {load: def => { module = def; }}, matchMedia: () => ({matches: true, addEventListener() {}, removeEventListener() {}})};
+  globalThis.document = {hidden: false, addEventListener() {}, removeEventListener() {}};
+  new Function(fs.readFileSync(new URL('../client.js', import.meta.url), 'utf8'))();
+  const plugin = module.factory(() => React);
+  const registered = {}, dicts = {};
+  const ctx = {
+    effect: fn => fn(), logger: console, inject: (deps, fn) => fn(ctx),
+    locale: {register: (ns, value) => { dicts[ns] = value; }, bind: () => key => dicts.harnessMap.vi[key] ?? key, subscribe: () => () => {}, getSnapshot: () => 'vi', resolveText: text => text.vi ?? text.en},
+    sidebarRightTabs: {register() {}}, sidebarRight: {openTab() {}},
+    slots: {inject: (_, fn) => fn(), register: (spec, component) => { registered[spec.name] = component; }},
+    remote: {pluginInventory: {list: async () => ({ok: true, value: snapshot})}, pluginManager: {listBundles: async () => ({ok: true, value: bundles})}},
+  };
+  plugin.apply(ctx);
+  let state = initState();
+  const events = [ev('turn/start', {turn: 1}), ev('step/start', {turn: 1, step: 0})];
+  // read: three calls, one failed. mcp: one call, failed.
+  for (const id of ['r1', 'r2', 'r3']) events.push(ev('tool/call', {turn: 1, step: 0, callId: id, name: 'read', arguments: '{"file_path":"a.ts"}'}));
+  events.push(ev('tool/result', {turn: 1, step: 0, message: {toolCallId: 'r1'}}), ev('tool/result', {turn: 1, step: 0, message: {toolCallId: 'r2'}}), ev('tool/result', {turn: 1, step: 0, message: {toolCallId: 'r3', isError: true}}));
+  events.push(ev('tool/call', {turn: 1, step: 0, callId: 'm', name: 'mcp__x__y', arguments: '{}'}), ev('tool/result', {turn: 1, step: 0, message: {toolCallId: 'm', isError: true}}));
+  for (const event of events) state = applyEvent(state, event);
+  const props = {sessionId: 'err-tone', ctx, useProjection: key => key === 'harnessMap' ? state : {projectedTokens: 10, contextWindow: 100}, useTabInfo: () => ({tab: {visible: true}})};
+  const draw = () => render(registered['sidebar.right.pane.tab'](props));
+  const tone = (tree, name) => find(tree, node => node.props?.className === 'pm-node' && node.props['aria-label']?.includes(name))[0].props['data-tone'];
+  let tree = draw();
+  assert.equal(tone(tree, 'tool-fs'), 'err', 'a new error shows red');
+  assert.equal(tone(tree, 'mcp-client'), 'err');
+  find(tree, node => node.props?.className === 'pm-node' && node.props['aria-label']?.includes('tool-fs'))[0].props.onClick({stopPropagation() {}});
+  tree = draw();
+  find(tree, node => node.props?.className === 'pm-node' && node.props['aria-label']?.includes('mcp-client'))[0].props.onClick({stopPropagation() {}});
+  tree = draw();
+  assert.equal(tone(tree, 'tool-fs'), 'idle', 'once seen, one error in three calls is back to normal');
+  find(tree, node => node.props?.className === 'pm-node' && node.props['aria-label']?.includes('mcp-client'))[0].props.onClick({stopPropagation() {}});
+  tree = draw();
+  assert.equal(tone(tree, 'mcp-client'), 'err', 'more failures than successes stays red');
 });
 
 test('work map: harness in the centre, clicking a plugin shows its tools, work and filtered feed', async () => {
@@ -281,13 +349,13 @@ test('work map: harness in the centre, clicking a plugin shows its tools, work a
   assert.equal(find(tree, node => node.props?.className === 'pm-core').length, 1);
   assert.equal(find(tree, node => node.props?.className === 'hm-map-wrap').length, 0, 'station map only in the Stations view');
   const nodes = find(tree, node => node.props?.className === 'pm-node');
-  assert.equal(nodes.length, 3, 'one node per plugin called');
+  assert.equal(nodes.length, 4, 'one node per plugin called');
   const jobs = find(tree, node => node.props?.className === 'pm-node pm-job');
   assert.deepEqual(jobs.map(node => node.props['aria-label'].split(' · ')[0]), ['Gọi model', 'Nạp ngữ cảnh', 'Nén ngữ cảnh', 'Gọi lại model'], 'the jobs the harness does itself have their own tier');
   assert.deepEqual(find(tree, node => node.props?.className === 'pm-tier pm-cap').map(node => node.props['data-tier']), ['user', 'core', 'jobs', 'plugins'], 'four tiers, top-down');
   assert.match(textOf(tree), /1 · Người dùng/);
   assert.match(textOf(tree), /3 · Việc không dùng plugin/);
-  assert.match(textOf(tree), /4 · Plugin đã gọi · 3/);
+  assert.match(textOf(tree), /4 · Plugin đã gọi · 4/);
   // A feed row opens to the full record of that event: source, timing, turn and step, and what else ran in the step.
   const rowButton = find(tree, node => node.props?.className === 'hm-row-text hm-row-open')[0];
   rowButton.props.onClick();
@@ -298,7 +366,7 @@ test('work map: harness in the centre, clicking a plugin shows its tools, work a
   find(tree, node => node.props?.className === 'hm-row-text hm-row-open')[0].props.onClick();
   tree = draw();
   assert.equal(find(tree, node => node.props?.className === 'pm-orbit' || node.props?.className === 'pm-core-ctx').length, 0, 'no decorations beyond plugins');
-  assert.equal(find(tree, node => node.props?.className === 'pm-link' && node.props['data-running'] === true).length, 1, 'running plugins animate their link');
+  assert.equal(find(tree, node => node.props?.className === 'pm-link' && node.props['data-running'] === true).length, 2, 'running plugins animate their link');
   const core = find(tree, node => node.props?.className === 'pm-core')[0];
   assert.match(core.props['aria-label'], /Đang chạy/, 'the harness says what it is doing now');
   assert.equal(find(tree, node => node.type === 'animateMotion').length, 0, 'reduced motion: no moving dots');

@@ -66,6 +66,8 @@ Chế độ **Bản đồ** giờ là một cây tỏa từ trên xuống, chia 
 - Khi harness không gọi plugin nào, map vẫn cho thấy việc nó đang làm ở tầng **Việc không dùng plugin**; nhánh có lỗi ghi số lỗi (✕). Nhánh đang chạy sáng lên và có chấm chạy dọc đường nối. Bấm vào một việc để xem giải thích và lọc feed theo việc đó.
 - Bấm vào một plugin để các tool, skill và subagent của nó tỏa ra ở hàng dưới. Cây chỉ dài thêm xuống dưới, bề ngang cố định nên map không bị co giãn.
 
+Plugin bạn tự tạo hoặc tự thêm (0.9.2): tool của nó được giữ tên (chỉ tên dạng định danh đơn giản; tool MCP vẫn gộp làm một, tham số không bao giờ được lưu). Tool được gán cho plugin đã cài có tên khớp với tên tool (`harness_bench_scan` → `@local/harness-bench`); nếu không khớp plugin nào, tool đứng riêng một nút mang tên tool. Các plugin này nằm trong nhóm **Của bạn** (trừ khi tool của nó rõ là việc file, shell hay web), dùng icon riêng của plugin từ inventory DSH (`meta.icon`), không có thì dùng icon mảnh ghép. Bản này đổi projection lên stateVersion 9 nên cần khởi động lại DSH.
+
 Từ 0.9.1 chế độ **Trạm** (bản đồ trạm lot-map cũ) đã được bỏ; panel chỉ còn **Bản đồ** và **Harness**. Các mục về trạm ở trên là lịch sử. Khi chọn một plugin hoặc một tool, panel chi tiết thay cho danh sách hoạt động, và không còn ô số liệu lượt gọi/đang chạy/lỗi/lần cuối vì các số đó đã có trên map và trong danh sách tool.
 
 ### Harness của bạn (0.6.7)

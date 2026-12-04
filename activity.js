@@ -104,9 +104,11 @@ function toolAction(name, args, label) {
   if (name === 'read_image') return 'Read image';
   return Object.hasOwn(TOOLS, name) ? label : null;
 }
-// Only allowlisted tool names are retained (to link a row to the plugin that registers it); MCP tools fold to
-// one marker so server/tool names stay private, and unknown names are dropped.
-function safeToolName(value) { return typeof value !== 'string' ? null : Object.hasOwn(TOOLS, value) ? value : /^mcp__/.test(value) ? 'mcp__*' : null; }
+// Tool names link a row to the plugin that registers it. MCP tools fold to one marker so server/tool names stay
+// private. Any other tool comes from an installed plugin (your own included): its plain name is kept so the map can
+// show that plugin; names that are not a plain identifier are dropped. Arguments are never kept for these tools.
+const PLAIN_TOOL = /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/;
+function safeToolName(value) { return typeof value !== 'string' ? null : Object.hasOwn(TOOLS, value) ? value : /^mcp__/.test(value) ? 'mcp__*' : PLAIN_TOOL.test(value) && !(value in Object.prototype) ? value : null; }
 function toolInfo(name) {
   if (Object.hasOwn(TOOLS, name)) return TOOLS[name];
   // These are explicit tool namespaces, not inferred from command text.
